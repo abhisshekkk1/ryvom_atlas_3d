@@ -25,4 +25,12 @@ describe('report modal helpers', () => {
     expect(parsed.searchParams.get('body')).toContain('Wrong? 100% & broken #tag');
     expect(parsed.searchParams.get('body')).toContain('Fix: a+b');
   });
+
+  it('caps length and neutralises @mentions', () => {
+    const text = buildReportText(ctx, '@someone ' + 'x'.repeat(5000), 'y'.repeat(5000));
+    expect(text).not.toContain('@someone');
+    expect(text.length).toBeLessThan(3400);
+    const url = buildGitHubIssueUrl({ ...ctx, name: 'n'.repeat(500) }, 'a', 'b');
+    expect(new URL(url).searchParams.get('title')!.length).toBeLessThan(130);
+  });
 });

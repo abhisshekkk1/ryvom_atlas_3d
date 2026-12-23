@@ -1,4 +1,5 @@
 import type { ExerciseRecord, QuizQuestion, RegionId, StructureRecord } from '../types/anatomy';
+import { clampNumber, isRecord } from '../utils/appState';
 import { DAILY_EPOCH, dailyDayNumber, istDateKey } from '../utils/dailyDate';
 
 export { DAILY_EPOCH, dailyDayNumber, istDateKey };
@@ -752,4 +753,67 @@ export function buildLeaderboard(attempts: DailyAttempts, todayKey: string): Lea
       correct: correctCount(a)
     }))
   };
+}
+
+/* ---------------- defensive storage parsing ----------------
+   Quiz state lives in localStorage, which the device owner can edit.
+   Inflating your own points is harmless, but corrupt shapes must never
+   crash the quiz or render injected markup: validate + clamp everything. */
+
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+/** Realistic daily ceiling is ~1,350 pts; clamp well above it. */
+export const MAX_DAILY_SCORE = 5000;
+
+function sanitizeAnswer(v: unknown): DailyAnswer | null {
+  if (!isRecord(v) || typeof v.questionId !== 'string') return null;
+  return {
+    questionId: v.questionId.slice(0, 128),
+    correct: v.correct === true,
+    points: Math.round(clampNumber(v.points, 0, 500)),
+    pickedLabel: typeof v.pickedLabel === 'string' ? v.pickedLabel.slice(0, 200) : '',
+    timeMs: v.timeMs === undefined ? undefined : clampNumber(v.timeMs, 0, 600000),
+    kind: v.kind === 'tap-3d' ? 'tap-3d' : v.kind === 'mcq' ? 'mcq' : undefined
+  };
+}
+
+export function sanitizeDailyAttempts(v: unknown): DailyAttempts {
+  if (!isRecord(v)) return {};
+  const out: DailyAttempts = {};
+  for (const [key, raw] of Object.entries(v)) {
+    if (!DATE_KEY.test(key) || !isRecord(raw)) continue;
+    if (raw.status !== 'done' && raw.status !== 'in-progress') continue;
+    const answers = Array.isArray(raw.answers)
+      ? raw.answers.map(sanitizeAnswer).filter((a): a is DailyAnswer => a !== null).slice(0, DAILY_QUESTION_COUNT)
+      : [];
+    out[key] = {
+      dateKey: key,
+      status: raw.status,
+      answers,
+      score: Math.round(clampNumber(raw.score, 0, MAX_DAILY_SCORE)),
+      bestStreak: Math.round(clampNumber(raw.bestStreak, 0, DAILY_QUESTION_COUNT)),
+      heartsLeft: Math.round(clampNumber(raw.heartsLeft, 0, MAX_HEARTS)),
+      startedAt: typeof raw.startedAt === 'string' ? raw.startedAt.slice(0, 40) : '',
+      completedAt: typeof raw.completedAt === 'string' ? raw.completedAt.slice(0, 40) : undefined
+    };
+  }
+  return out;
+}
+
+export function sanitizeBadgeDates(v: unknown): Record<string, string> {
+  if (!isRecord(v)) return {};
+  const known = new Set(QUIZ_BADGES.map((b) => b.id));
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(v)) {
+    if (known.has(k) && typeof val === 'string' && DATE_KEY.test(val)) out[k] = val;
+  }
+  return out;
+}
+
+export function sanitizeFreeBest(v: unknown): Record<string, number> {
+  if (!isRecord(v)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, val] of Object.entries(v)) {
+    if (/^[a-z0-9-]{1,64}$/.test(k)) out[k] = Math.round(clampNumber(val, 0, 100000));
+  }
+  return out;
 }

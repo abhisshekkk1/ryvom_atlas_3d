@@ -1,5 +1,6 @@
 import { Play } from 'lucide-react';
 import exerciseVideos from '../data/exerciseVideos.json';
+import { safeHttpsUrl } from '../utils/appState';
 
 interface VideoEntry {
   url: string;
@@ -11,7 +12,8 @@ const VIDEOS = exerciseVideos as Record<string, VideoEntry>;
 
 export function exerciseVideoUrl(exerciseId: string, exerciseName: string): string {
   const entry = VIDEOS[exerciseId];
-  if (entry?.url) return entry.url;
+  const safe = safeHttpsUrl(entry?.url);
+  if (safe) return safe;
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(
     `bodybuilding.com ${exerciseName}`
   )}`;

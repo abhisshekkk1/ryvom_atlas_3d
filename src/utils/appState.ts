@@ -14,6 +14,65 @@ export function readStored<T>(key: string, fallback: T): T {
   }
 }
 
+/* ---- defensive parsing of on-device storage ----
+   localStorage is user-editable and can hold corrupt/legacy shapes.
+   Nothing read from it may crash the app or inject markup: every value
+   is shape-checked, enum-checked and clamped before use. */
+
+export function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+export function clampNumber(v: unknown, min: number, max: number, fallback = 0): number {
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+const SAFE_ID = /^[a-z0-9][a-z0-9-]{0,127}$/;
+export function isSafeId(v: unknown): v is string {
+  return typeof v === 'string' && SAFE_ID.test(v);
+}
+
+/** Bookmarks/recents: keep only well-formed refs, cap the list. */
+export function sanitizeSavedItems(v: unknown, cap = 24): SavedItemRef[] {
+  if (!Array.isArray(v)) return [];
+  const out: SavedItemRef[] = [];
+  for (const item of v) {
+    if (out.length >= cap) break;
+    if (isRecord(item) && (item.kind === 'structure' || item.kind === 'joint') && isSafeId(item.id)) {
+      if (!out.some((x) => x.kind === item.kind && x.id === item.id)) {
+        out.push({ kind: item.kind, id: item.id });
+      }
+    }
+  }
+  return out;
+}
+
+export function sanitizeBoolean(v: unknown, fallback: boolean): boolean {
+  return typeof v === 'boolean' ? v : fallback;
+}
+
+export function sanitizeThemePref(v: unknown): ThemePref {
+  return v === 'light' || v === 'dark' || v === 'auto' ? v : 'auto';
+}
+
+export type QualityPref = 'auto' | 'high' | 'balanced';
+export function sanitizeQuality(v: unknown): QualityPref {
+  return v === 'high' || v === 'balanced' ? v : 'auto';
+}
+
+/** Only https links may ever be rendered as hrefs (blocks javascript:/data:). */
+export function safeHttpsUrl(v: unknown): string | null {
+  if (typeof v !== 'string' || v.length > 2048) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function writeStored(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(PREFIX + key, JSON.stringify(value));

@@ -1,3 +1,4 @@
+import { safeHttpsUrl } from '../utils/appState';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -577,7 +578,7 @@ export function DetailPanel({
               <ul>
                 {selection.structure.sources.map((src, i) => (
                   <li key={i}>
-                    <a href={src.url} target="_blank" rel="noreferrer">
+                    <a href={safeHttpsUrl(src.url) ?? undefined} target="_blank" rel="noopener noreferrer">
                       {src.publisher}: {src.title} <ExternalLink size={12} />
                     </a>
                   </li>
@@ -677,7 +678,7 @@ export function DetailPanel({
             <ul>
               {selection.joint.sources.map((src, i) => (
                 <li key={i}>
-                  <a href={src.url} target="_blank" rel="noreferrer">
+                  <a href={safeHttpsUrl(src.url) ?? undefined} target="_blank" rel="noopener noreferrer">
                     {src.publisher}: {src.title} <ExternalLink size={12} />
                   </a>
                 </li>

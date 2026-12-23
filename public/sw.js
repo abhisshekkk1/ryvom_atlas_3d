@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ryvom-atlas-v8-1';
+const CACHE_NAME = 'ryvom-atlas-v9';
 const CORE_SHELL = [
   '/',
   '/index.html',
@@ -10,7 +10,11 @@ const CORE_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_SHELL)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      // One missing shell file must not kill the whole install.
+      .then((cache) => Promise.allSettled(CORE_SHELL.map((u) => cache.add(u))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -35,7 +39,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res.ok) {
+          // Cache only real same-origin HTML navigations, never errors
+          // or unexpected content types (cache-poisoning guard).
+          const type = res.headers.get('content-type') || '';
+          if (res.ok && res.type === 'basic' && type.includes('text/html')) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(request, clone));
           }

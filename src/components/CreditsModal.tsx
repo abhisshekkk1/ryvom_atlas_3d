@@ -181,21 +181,21 @@ export function CreditsModal({ open, manifest, lang = 'en', onClose }: Props) {
               <a
                 href="https://github.com/Z-Anatomy/Unity-app_Z-Anatomy/tree/PC-Version/Z-Anatomy%20PC/Assets/Models/1.0%20Models"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 Z-Anatomy Source Models <ExternalLink size={13} />
               </a>
               <a
                 href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 BodyParts3D 4.0 Licence <ExternalLink size={13} />
               </a>
               <a
                 href="https://creativecommons.org/licenses/by-sa/4.0/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 CC BY-SA 4.0 Deed <ExternalLink size={13} />
               </a>
@@ -211,7 +211,7 @@ export function CreditsModal({ open, manifest, lang = 'en', onClose }: Props) {
                 <a
                   href="https://github.com/ashemag/human-atlas"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   Repository <ExternalLink size={12} />
                 </a>

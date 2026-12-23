@@ -52,10 +52,16 @@ import { UI_STRINGS, type LangCode } from './i18n/strings';
 import { AtlasViewer } from './engine/AtlasViewer';
 import { dailyDayNumber, istDateKey } from './utils/dailyDate';
 import {
+  isRecord,
+  isSafeId,
   nextThemePref,
   pushRecent,
   readStored,
   resolveTheme,
+  sanitizeBoolean,
+  sanitizeQuality,
+  sanitizeSavedItems,
+  sanitizeThemePref,
   writeStored,
   type SavedItemRef,
   type ThemePref
@@ -107,9 +113,15 @@ function getInitialUrlConfig() {
   const lang: LangCode = rawLang === 'hi' ? 'hi' : rawLang === 'en' ? 'en' : storedLang === 'hi' ? 'hi' : 'en';
 
   const lParam = params.get('l');
-  let layers: LayerToggleState = { ...DEFAULT_LAYERS, ...readStored<Partial<LayerToggleState>>('layers-v2', {}) };
+  const storedLayers = readStored<unknown>('layers-v2', {});
+  let layers: LayerToggleState = { ...DEFAULT_LAYERS };
+  if (isRecord(storedLayers)) {
+    for (const k of Object.keys(DEFAULT_LAYERS) as Array<keyof LayerToggleState>) {
+      if (typeof storedLayers[k] === 'boolean') layers[k] = storedLayers[k] as boolean;
+    }
+  }
   if (lParam !== null) {
-    const active = new Set(lParam.split(',').filter(Boolean));
+    const active = new Set(lParam.slice(0, 512).split(',').filter(Boolean));
     layers = {
       'muscles-superficial': active.has('muscles-superficial'),
       'muscles-deep': active.has('muscles-deep'),
@@ -124,17 +136,25 @@ function getInitialUrlConfig() {
   }
 
   const cmpParam = params.get('cmp');
-  const cmpParts = cmpParam ? cmpParam.split(',').filter(Boolean) : [];
+  const cmpParts = cmpParam ? cmpParam.slice(0, 300).split(',').filter(Boolean) : [];
   const comparePair: [string, string] | null =
-    cmpParts.length === 2 ? [cmpParts[0], cmpParts[1]] : null;
+    cmpParts.length === 2 && isSafeId(cmpParts[0]) && isSafeId(cmpParts[1])
+      ? [cmpParts[0], cmpParts[1]]
+      : null;
+  // Deep-link ids are attacker-controllable via shared links: accept only
+  // the app's own id shape, anything else is ignored (no lookup, no render).
+  const safeParam = (key: string): string | null => {
+    const v = params.get(key);
+    return isSafeId(v) ? v : null;
+  };
 
   return {
     mode,
     lang,
     layers,
-    structureId: params.get('s'),
-    jointId: params.get('j'),
-    evidenceId: params.get('e'),
+    structureId: safeParam('s'),
+    jointId: safeParam('j'),
+    evidenceId: safeParam('e'),
     comparePair
   };
 }
@@ -153,10 +173,10 @@ export function App() {
   // Theme preference: Light / Dark / Auto (system). Existing saved
   // light/dark choice is honoured; new users default to Auto.
   const [themePref, setThemePref] = useState<ThemePref>(() => {
-    const savedPref = readStored<'light' | 'dark' | 'auto' | null>('theme-pref', null);
-    if (savedPref) return savedPref;
-    const legacy = readStored<'light' | 'dark' | null>('theme', null);
-    return legacy ?? 'auto';
+    const savedPref = readStored<unknown>('theme-pref', null);
+    if (savedPref !== null) return sanitizeThemePref(savedPref);
+    const legacy = readStored<unknown>('theme', null);
+    return legacy === 'light' || legacy === 'dark' ? legacy : 'auto';
   });
   const [systemDark, setSystemDark] = useState<boolean>(
     () =>
@@ -167,16 +187,16 @@ export function App() {
   const cycleTheme = useCallback(() => {
     setThemePref((prev) => nextThemePref(prev));
   }, []);
-  const [showPins, setShowPins] = useState(() => readStored<boolean>('showPins', true));
-  const [hintDismissed, setHintDismissed] = useState(() => readStored<boolean>('welcome-v2-dismissed', false));
-  const [bookmarks, setBookmarks] = useState<SavedItemRef[]>(() => readStored<SavedItemRef[]>('bookmarks', []));
-  const [recents, setRecents] = useState<SavedItemRef[]>(() => readStored<SavedItemRef[]>('recents', []));
+  const [showPins, setShowPins] = useState(() => sanitizeBoolean(readStored<unknown>('showPins', true), true));
+  const [hintDismissed, setHintDismissed] = useState(() => sanitizeBoolean(readStored<unknown>('welcome-v2-dismissed', false), false));
+  const [bookmarks, setBookmarks] = useState<SavedItemRef[]>(() => sanitizeSavedItems(readStored<unknown>('bookmarks', [])));
+  const [recents, setRecents] = useState<SavedItemRef[]>(() => sanitizeSavedItems(readStored<unknown>('recents', []), 8));
   const [tourIndex, setTourIndex] = useState<number | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [finderOpen, setFinderOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [quality, setQuality] = useState<'auto' | 'high' | 'balanced'>(() =>
-    readStored<'auto' | 'high' | 'balanced'>('quality', 'auto')
+    sanitizeQuality(readStored<unknown>('quality', 'auto'))
   );
   const [xray, setXray] = useState(0);
 
@@ -198,11 +218,15 @@ export function App() {
   const quizTodayKey = useMemo(() => istDateKey(), []);
   const [quizPopupReady, setQuizPopupReady] = useState(false);
   const [quizPopupDismissedDate, setQuizPopupDismissedDate] = useState<string | null>(
-    () => readStored<string | null>('quiz-popup-dismissed-date', null)
+    () => {
+      const v = readStored<unknown>('quiz-popup-dismissed-date', null);
+      return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+    }
   );
   const [quizDailyState, setQuizDailyState] = useState<'not-started' | 'in-progress' | 'done'>(() => {
-    const attempts = readStored<Record<string, { status?: string }>>('quiz-daily-v1', {});
-    const status = attempts[istDateKey()]?.status;
+    const attempts = readStored<unknown>('quiz-daily-v1', {});
+    const today = isRecord(attempts) ? attempts[istDateKey()] : undefined;
+    const status = isRecord(today) ? today.status : undefined;
     return status === 'done' ? 'done' : status === 'in-progress' ? 'in-progress' : 'not-started';
   });
   useEffect(() => {
@@ -212,8 +236,9 @@ export function App() {
   // Re-check after the quiz closes: playing today's daily must retire the popup.
   useEffect(() => {
     if (quizOpen) return;
-    const attempts = readStored<Record<string, { status?: string }>>('quiz-daily-v1', {});
-    const status = attempts[quizTodayKey]?.status;
+    const attempts = readStored<unknown>('quiz-daily-v1', {});
+    const today = isRecord(attempts) ? attempts[quizTodayKey] : undefined;
+    const status = isRecord(today) ? today.status : undefined;
     setQuizDailyState(status === 'done' ? 'done' : status === 'in-progress' ? 'in-progress' : 'not-started');
   }, [quizOpen, quizTodayKey]);
   const dismissQuizPopup = useCallback(() => {
@@ -328,6 +353,19 @@ export function App() {
         return r.json();
       })
       .then((data: ModelManifest) => {
+        // Manifest is same-origin, but validate shape + layer URLs anyway:
+        // a tampered manifest must not point the loader at external files.
+        const layerUrlsOk =
+          isRecord(data?.layers) &&
+          Object.values(data.layers).every(
+            (l) =>
+              isRecord(l) &&
+              typeof l.url === 'string' &&
+              /^\/models\/[a-z0-9-]+\.glb$/.test(l.url)
+          );
+        if (!data || !Array.isArray(data.nodes) || !layerUrlsOk) {
+          throw new Error('Anatomy model manifest was malformed.');
+        }
         setManifest(data);
         setLoadError(null);
       })

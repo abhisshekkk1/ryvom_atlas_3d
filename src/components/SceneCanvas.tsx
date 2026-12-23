@@ -41,6 +41,7 @@ export function SceneCanvas({
     // Three.js loads after the shell paints; the UI is interactive first.
     void import('../engine/AtlasViewer').then(({ AtlasViewer: Viewer }) => {
       if (cancelled) return;
+      try {
       viewer = new Viewer(el, manifest, jointsRef.current, {
       onSelectMesh: (n) => callbacksRef.current.onSelectMesh(n),
       onSelectJoint: (j) => callbacksRef.current.onSelectJoint(j),
@@ -50,6 +51,17 @@ export function SceneCanvas({
       });
       viewerRef.current = viewer;
       viewer.applyState(stateRef.current);
+      } catch {
+        // WebGL unavailable / context creation failed: show a clear
+        // fallback instead of a silent blank canvas.
+        callbacksRef.current.onError(
+          '3D could not start on this device (WebGL unavailable). Try a recent browser with hardware acceleration on.'
+        );
+      }
+    }).catch(() => {
+      if (!cancelled) {
+        callbacksRef.current.onError('3D viewer failed to load. Check your connection and retry.');
+      }
     });
 
     return () => {

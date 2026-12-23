@@ -1,3 +1,4 @@
+import { safeHttpsUrl } from '../utils/appState';
 import { useMemo, useState } from 'react';
 import { ExternalLink, FlaskConical, X } from 'lucide-react';
 import { getHiUiString, getStrengthLabel, getStructureTitle } from '../i18n/localize';
@@ -102,7 +103,7 @@ export function EvidenceModal({
                 </div>
 
                 <div className="evidence-foot">
-                  <a href={card.citation.url} target="_blank" rel="noreferrer">
+                  <a href={safeHttpsUrl(card.citation.url) ?? undefined} target="_blank" rel="noopener noreferrer">
                     {card.citation.authors} ({card.citation.year}) · {card.citation.journal}{' '}
                     <ExternalLink size={12} />
                   </a>

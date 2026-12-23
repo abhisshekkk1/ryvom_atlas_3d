@@ -15,23 +15,31 @@ interface Props {
   onClose: () => void;
 }
 
+export const REPORT_WRONG_MAX = 2000;
+export const REPORT_CORRECTION_MAX = 1000;
+
+/** Cap length and neutralise @mentions so a report cannot ping strangers. */
+function cleanUserText(v: string, max: number): string {
+  return v.slice(0, max).replace(/@(?=[A-Za-z0-9-])/g, '@\u200b').trim();
+}
+
 export function buildReportText(context: ReportContext, wrong: string, correction: string): string {
   return [
-    `Structure: ${context.name}`,
-    `Mode: ${context.mode}`,
-    `Language: ${context.lang}`,
-    `Page: ${context.pageUrl}`,
+    `Structure: ${context.name.slice(0, 160)}`,
+    `Mode: ${context.mode.slice(0, 32)}`,
+    `Language: ${context.lang.slice(0, 16)}`,
+    `Page: ${context.pageUrl.slice(0, 512)}`,
     '',
     'What looks wrong?',
-    wrong.trim() || '(not described yet)',
+    cleanUserText(wrong, REPORT_WRONG_MAX) || '(not described yet)',
     '',
     'Suggested correction / source:',
-    correction.trim() || '(none provided)'
+    cleanUserText(correction, REPORT_CORRECTION_MAX) || '(none provided)'
   ].join('\n');
 }
 
 export function buildGitHubIssueUrl(context: ReportContext, wrong: string, correction: string): string {
-  const title = encodeURIComponent(`Content report: ${context.name}`);
+  const title = encodeURIComponent(`Content report: ${context.name.slice(0, 100)}`);
   const body = encodeURIComponent(buildReportText(context, wrong, correction));
   return `https://github.com/abhisshekk1/ryvom_atlas_3d/issues/new?title=${title}&body=${body}`;
 }
@@ -83,7 +91,7 @@ export function ReportModal({ open, context, onClose }: Props) {
   };
 
   const handleOpenGitHub = () => {
-    window.open(buildGitHubIssueUrl(context, wrong, correction), '_blank', 'noopener');
+    window.open(buildGitHubIssueUrl(context, wrong, correction), '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -115,6 +123,7 @@ export function ReportModal({ open, context, onClose }: Props) {
               value={wrong}
               onChange={(e) => setWrong(e.target.value)}
               rows={4}
+              maxLength={REPORT_WRONG_MAX}
               placeholder="e.g. The insertion point looks like it is on the wrong bone…"
               autoFocus
             />
@@ -126,6 +135,7 @@ export function ReportModal({ open, context, onClose }: Props) {
               value={correction}
               onChange={(e) => setCorrection(e.target.value)}
               rows={3}
+              maxLength={REPORT_CORRECTION_MAX}
               placeholder="What should it say? A textbook, paper or link helps a lot."
             />
           </label>

@@ -14,7 +14,10 @@ import {
   generateRun, istDateKey, msUntilIstMidnight, pastDateKeys, QUIZ_BADGES,
   recordDailyAnswer, scoreAnswer, shareGrid, startAttempt, titleForPoints,
   DAILY_QUESTION_COUNT, MCQ_TIME_MS, TAP_TIME_MS,
-  type DailyAnswer, type DailyAttempts, type GameQuestion, type QuizModeId
+  type DailyAnswer, type DailyAttempts, type GameQuestion, type QuizModeId,
+  sanitizeDailyAttempts,
+  sanitizeBadgeDates,
+  sanitizeFreeBest
 } from '../quiz/quizEngine';
 
 export interface QuizTapResult {
@@ -150,11 +153,11 @@ export function QuizModal({
   const trapRef = useFocusTrap<HTMLElement>(open);
   const [screen, setScreen] = useState<Screen>('home');
   const [attempts, setAttempts] = useState<DailyAttempts>(() =>
-    readStored<DailyAttempts>('quiz-daily-v1', {}));
+    sanitizeDailyAttempts(readStored<unknown>('quiz-daily-v1', {})));
   const [badgeDates, setBadgeDates] = useState<Record<string, string>>(() =>
-    readStored<Record<string, string>>('quiz-badges-v1', {}));
+    sanitizeBadgeDates(readStored<unknown>('quiz-badges-v1', {})));
   const [freeBest, setFreeBest] = useState<Record<string, number>>(() =>
-    readStored<Record<string, number>>('quiz-free-best-v1', {}));
+    sanitizeFreeBest(readStored<unknown>('quiz-free-best-v1', {})));
   const [run, setRun] = useState<RunState | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
