@@ -52,6 +52,11 @@ export const UI_STRINGS: Record<
     tourBtn: string;
     quickFind: string;
     shortcutsBtn: string;
+    themeLight: string;
+    themeDark: string;
+    themeAuto: string;
+    screenshotSaved: string;
+    screenshotFailed: string;
   }
 > = {
   en: {
@@ -103,7 +108,12 @@ export const UI_STRINGS: Record<
     exercisesBtn: 'Exercises',
     tourBtn: 'Joint tour',
     quickFind: 'Quick find',
-    shortcutsBtn: 'Keyboard shortcuts'
+    shortcutsBtn: 'Keyboard shortcuts',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeAuto: 'Auto',
+    screenshotSaved: 'Screenshot saved',
+    screenshotFailed: 'Screenshot failed — please try again'
   },
   hi: {
     brandTitle: 'Ryvom Atlas',
@@ -154,6 +164,11 @@ export const UI_STRINGS: Record<
     exercisesBtn: 'एक्सरसाइज़',
     tourBtn: 'जोड़ टूर',
     quickFind: 'तेज़ खोज',
-    shortcutsBtn: 'कीबोर्ड शॉर्टकट'
+    shortcutsBtn: 'कीबोर्ड शॉर्टकट',
+    themeLight: 'हल्का',
+    themeDark: 'गहरा',
+    themeAuto: 'अपने आप',
+    screenshotSaved: 'स्क्रीनशॉट सेव हुआ',
+    screenshotFailed: 'स्क्रीनशॉट नहीं बन पाया — फिर कोशिश करें'
   }
 };

@@ -198,6 +198,12 @@ export function App() {
   const [quizCompleted, setQuizCompleted] = useState(false);
   const [quizHighlightId, setQuizHighlightId] = useState<string | null>(null);
   const [shareToast, setShareToast] = useState('');
+  const toastTimerRef = useRef<number | undefined>(undefined);
+  const showToast = useCallback((message: string) => {
+    setShareToast(message);
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setShareToast(''), 2600);
+  }, []);
   const [query, setQuery] = useState('');
 
   const [selection, setSelection] = useState<SelectionTarget | null>(null);
@@ -520,9 +526,8 @@ export function App() {
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     window.history.replaceState(null, '', `?${params.toString()}`);
     void navigator.clipboard?.writeText(url).catch(() => {});
-    setShareToast(UI_STRINGS[lang].copied);
-    setTimeout(() => setShareToast(''), 2200);
-  }, [lang, layers, mode, selection]);
+    showToast(UI_STRINGS[lang].copied);
+  }, [lang, layers, mode, selection, showToast]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -606,13 +611,23 @@ export function App() {
   }, [lang, mode, selection]);
 
   const handleScreenshot = useCallback(() => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    const a = document.createElement('a');
-    a.href = viewer.captureScreenshot();
-    a.download = `ryvom-atlas-${selectionRef?.id ?? 'view'}.png`;
-    a.click();
-  }, [selection]);
+    const strings = UI_STRINGS[lang];
+    try {
+      const viewer = viewerRef.current;
+      if (!viewer) throw new Error('viewer not ready');
+      const dataUrl = viewer.captureScreenshot();
+      if (!dataUrl.startsWith('data:image/')) throw new Error('capture failed');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `ryvom-atlas-${selectionRef?.id ?? 'view'}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(strings.screenshotSaved);
+    } catch {
+      showToast(strings.screenshotFailed);
+    }
+  }, [lang, selection, showToast]);
 
   const startTour = useCallback(() => {
     setTourIndex(0);
@@ -656,6 +671,16 @@ export function App() {
   );
 
   const t = UI_STRINGS[lang];
+  const themeLabel =
+    themePref === 'light' ? t.themeLight : themePref === 'dark' ? t.themeDark : t.themeAuto;
+  const nextThemeLabel =
+    themePref === 'light' ? t.themeDark : themePref === 'dark' ? t.themeAuto : t.themeLight;
+  // Auto follows the system, so on a light system Light and Auto look the
+  // same; the tooltip states the current mode and what a tap does next.
+  const themeTooltip =
+    lang === 'hi'
+      ? `थीम: ${themeLabel}${themePref === 'auto' ? ' (सिस्टम के अनुसार)' : ''} — ${nextThemeLabel} के लिए टैप करें`
+      : `Theme: ${themeLabel}${themePref === 'auto' ? ' (follows system)' : ''} — tap for ${nextThemeLabel}`;
 
   const paletteItems: PaletteItem[] = useMemo(
     () => [
@@ -694,7 +719,7 @@ export function App() {
 
   return (
     <div className="app-shell" data-theme={theme} data-mode={mode}>
-      <a className="skip-link" href="#atlas-search">Skip to search</a>
+      <a className="skip-link" href="#atlas-search">{lang === 'hi' ? 'खोज पर जाएं' : 'Skip to search'}</a>
       <div className="sr-only" role="status" aria-live="polite">
         {selection?.kind === 'structure'
           ? `Selected ${selection.structure.name}`
@@ -753,7 +778,7 @@ export function App() {
           </div>
         </div>
 
-        <nav className="top-controls" aria-label="Primary controls">
+        <nav className="top-controls" aria-label={lang === 'hi' ? 'मुख्य नियंत्रण' : 'Primary controls'}>
           <button
             type="button"
             className={`nav-pill ${layersOpen ? 'is-active' : ''}`}
@@ -791,7 +816,7 @@ export function App() {
             type="button"
             className={`nav-pill nav-secondary ${lang === 'hi' ? 'is-active' : ''}`}
             onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
-            aria-label="Switch language between English and Hindi"
+            aria-label={lang === 'hi' ? 'भाषा बदलें: हिंदी / English' : 'Switch language between English and Hindi'}
           >
             <Languages size={17} />
             <span className="nav-optional">{lang === 'en' ? 'EN / हिं' : 'हिं / EN'}</span>
@@ -865,16 +890,8 @@ export function App() {
           type="button"
           className="theme-toggle"
           onClick={cycleTheme}
-          aria-label={
-            lang === 'hi'
-              ? `Theme: ${themePref}. Light, Dark, Auto badalne ke liye tap karein`
-              : `Theme: ${themePref}. Tap to switch Light, Dark, Auto`
-          }
-          title={
-            lang === 'hi'
-              ? 'Light / Dark / Auto theme'
-              : 'Theme: Light / Dark / Auto'
-          }
+          aria-label={themeTooltip}
+          title={themeTooltip}
           data-theme-pref={themePref}
         >
           {themePref === 'light' ? (
@@ -884,9 +901,7 @@ export function App() {
           ) : (
             <Monitor size={17} />
           )}
-          <span className="theme-label">
-            {themePref === 'light' ? 'Light' : themePref === 'dark' ? 'Dark' : 'Auto'}
-          </span>
+          <span className="theme-label">{themeLabel}</span>
         </button>
       </header>
 
@@ -1160,7 +1175,10 @@ export function App() {
         </div>
       )}
 
-      {!hintDismissed && !selection && !quizOpen && tourIndex === null && (
+      {!hintDismissed && !selection && !quizOpen && tourIndex === null &&
+        !layersOpen && !searchOpen && !moreOpen && !creditsOpen && !evidenceOpen &&
+        !compareOpen && !paletteOpen && !finderOpen && !shortcutsOpen &&
+        reportContext === null && (
         <div className="welcome-card panel-glass" role="note" aria-label={lang === 'hi' ? 'शुरुआत' : 'Getting started'}>
           <div className="welcome-head">
             <img className="hint-logo" src="/logo-mark.svg" alt="" aria-hidden="true" width={28} height={28} />
