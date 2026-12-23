@@ -42,6 +42,8 @@ const QuizModal = lazy(() => import('./components/QuizModal').then((m) => ({ def
 const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
 const ExerciseFinder = lazy(() => import('./components/ExerciseFinder').then((m) => ({ default: m.ExerciseFinder })));
 const ShortcutsModal = lazy(() => import('./components/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal })));
+const ReportModal = lazy(() => import('./components/ReportModal').then((m) => ({ default: m.ReportModal })));
+import type { ReportContext } from './components/ReportModal';
 import { getHiUiString, getStructureTitle } from './i18n/localize';
 import { UI_STRINGS, type LangCode } from './i18n/strings';
 import { AtlasViewer } from './engine/AtlasViewer';
@@ -194,6 +196,7 @@ export function App() {
   const [layersOpen, setLayersOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [reportContext, setReportContext] = useState<ReportContext | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState(Boolean(initialConfig.evidenceId));
   const [activeEvidenceId, setActiveEvidenceId] = useState<string | null>(initialConfig.evidenceId);
   const [compareOpen, setCompareOpen] = useState(Boolean(initialConfig.comparePair));
@@ -510,6 +513,7 @@ export function App() {
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
         setCreditsOpen(false);
+        setReportContext(null);
         setEvidenceOpen(false);
         setCompareOpen(false);
         setQuizOpen(false);
@@ -563,24 +567,9 @@ export function App() {
           : selection?.kind === 'raw-mesh'
             ? selection.node.nodeName
             : 'General feedback';
-    const title = encodeURIComponent(`Content report: ${name}`);
-    const body = encodeURIComponent(
-      [
-        `Structure: ${name}`,
-        `Mode: ${mode}`,
-        `Language: ${lang}`,
-        `Page: ${window.location.href}`,
-        '',
-        'What looks wrong?',
-        '',
-        'Suggested correction / source:'
-      ].join('\n')
-    );
-    window.open(
-      `https://github.com/abhisshekk1/ryvom_atlas_3d/issues/new?title=${title}&body=${body}`,
-      '_blank',
-      'noopener'
-    );
+    // Open the in-app report modal instead of jumping straight to GitHub:
+    // signed-out users hit a sign-in / "page not found" dead end there.
+    setReportContext({ name, mode, lang, pageUrl: window.location.href });
   }, [lang, mode, selection]);
 
   const handleScreenshot = useCallback(() => {
@@ -855,7 +844,7 @@ export function App() {
             aria-label={t.creditsBtn}
           >
             <Info size={17} />
-            <span>Credits</span>
+            <span>About</span>
           </button>
         </nav>
 
@@ -1242,9 +1231,16 @@ export function App() {
       )}
 
       <Suspense fallback={null}>
+      <ReportModal
+        open={reportContext !== null}
+        context={reportContext}
+        onClose={() => setReportContext(null)}
+      />
+
       <CreditsModal
         open={creditsOpen}
         manifest={manifest}
+        lang={lang}
         onClose={() => setCreditsOpen(false)}
       />
 

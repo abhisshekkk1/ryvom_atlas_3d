@@ -1,32 +1,89 @@
 import { ExternalLink, ShieldAlert, X } from 'lucide-react';
 import type { ModelManifest } from '../types/anatomy';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import type { LangCode } from '../i18n/strings';
 
 interface Props {
   open: boolean;
   manifest: ModelManifest | null;
+  lang?: LangCode;
   onClose: () => void;
 }
 
-export function CreditsModal({ open, manifest, onClose }: Props) {
+const USE_CASES: Array<{ title: string; titleHi: string; body: string }> = [
+  {
+    title: 'Beginner gym-goer',
+    titleHi: 'शुरुआती जिम जाने वाले',
+    body: 'Tap a muscle, understand what it does in plain language in General mode, then switch to Trainer mode for its best exercises, sets and reps, and a Bodybuilding.com form video.'
+  },
+  {
+    title: 'Trainer or coach',
+    titleHi: 'ट्रेनर या कोच',
+    body: 'Show a client in 3D why the chest works in a bench press, compare two exercises side by side, and back your programming with peer-reviewed evidence cards.'
+  },
+  {
+    title: 'Medical or physio student',
+    titleHi: 'मेडिकल या फिज़ियो छात्र',
+    body: 'Medical mode gives origin, insertion, nerve and blood supply, and range-of-motion context, with a 3D origin–insertion overlay on the model itself.'
+  },
+  {
+    title: 'Self-learner or exam prep',
+    titleHi: 'स्वयं सीखने वाले / परीक्षा तैयारी',
+    body: 'Quiz mode and 3D tap challenges turn revision into active recall, with learning progress, streaks, bookmarks and recents saved on your device.'
+  },
+  {
+    title: 'Hindi-speaking audience',
+    titleHi: 'हिंदी बोलने वाले उपयोगकर्ता',
+    body: 'An EN/हिं toggle makes anatomy understandable in Hindi too — something the big anatomy apps do not offer.'
+  }
+];
+
+const FEATURES: string[] = [
+  'General, Trainer and Medical modes for every structure',
+  '82 muscles, 24 bones, 28 connective structures, 7 joints, 39 exercises, 14 evidence cards',
+  'Anatomical layers, isolate with ghost skeleton, hide, layer separation and muscle X-ray',
+  'Exercise Finder and side-by-side exercise comparison',
+  'Command palette (Ctrl/⌘ K), fuzzy search, bookmarks and recents',
+  'Light, Dark and Auto themes; settings saved on your device',
+  'Shareable deep links, print-friendly notes and screenshot export',
+  'Guided joint tour and joint hotspot pins',
+  'Installable PWA that works from the browser — no app store, no account'
+];
+
+export function CreditsModal({ open, manifest, lang = 'en', onClose }: Props) {
   const trapRef = useFocusTrap<HTMLDivElement>(open);
   if (!open) return null;
+  const hi = lang === 'hi';
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="credits-title">
-      <div className="modal-card panel-glass" ref={trapRef} tabIndex={-1}>
+      <div className="modal-card panel-glass about-card" ref={trapRef} tabIndex={-1}>
         <div className="modal-header">
           <div>
-            <span className="eyebrow">OPEN ASSETS &amp; HONESTY POLICY</span>
-            <h2 id="credits-title">Credits, Licences &amp; Verification</h2>
+            <span className="eyebrow">{hi ? 'परिचय · स्रोत · ईमानदारी नीति' : 'ABOUT · CREDITS · HONESTY POLICY'}</span>
+            <h2 id="credits-title">{hi ? 'Ryvom Atlas के बारे में' : 'About Ryvom Atlas'}</h2>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close credits">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={hi ? 'बंद करें' : 'Close about'}>
             <X size={20} />
           </button>
         </div>
 
         <div className="modal-body">
-          <img className="credits-logo" src="/logo.svg" alt="Ryvom Atlas logo" width={180} height={180} />
+          <div className="about-hero">
+            <img className="about-logo" src="/logo.svg" alt="Ryvom Atlas logo" width={150} height={150} />
+            <p className="about-tagline">
+              {hi
+                ? '3D शरीर पर टैप करें। मांसपेशी समझें। सही एक्सरसाइज़ सीखें, विज्ञान के साथ।'
+                : 'Tap the 3D body. Understand the muscle. Learn the right exercise, backed by science.'}
+            </p>
+            <div className="about-stats" aria-label="Ryvom Atlas in numbers">
+              <div><strong>1,373</strong><span>{hi ? 'चुनने योग्य संरचनाएँ' : 'selectable structures'}</span></div>
+              <div><strong>82</strong><span>{hi ? 'मांसपेशियाँ' : 'muscles'}</span></div>
+              <div><strong>39</strong><span>{hi ? 'एक्सरसाइज़' : 'exercises'}</span></div>
+              <div><strong>14</strong><span>{hi ? 'शोध कार्ड' : 'evidence cards'}</span></div>
+            </div>
+          </div>
+
           <div className="disclaimer-box">
             <ShieldAlert size={18} />
             <div>
@@ -36,10 +93,58 @@ export function CreditsModal({ open, manifest, onClose }: Props) {
                 a diagnostic, clinical, or rehabilitation prescription tool. All anatomical and
                 research summaries are labeled clearly as{' '}
                 <em>&ldquo;AI-checked vs cited sources · Not clinician-reviewed&rdquo;</em> unless
-                explicitly audited by a qualified specialist.
+                explicitly audited by a qualified specialist. Structures whose verification is
+                incomplete are marked <em>needs review</em> — that marker is never hidden.
               </p>
             </div>
           </div>
+
+          <section className="credits-section about-section">
+            <h3>{hi ? 'समस्या' : 'The problem'}</h3>
+            <p>
+              Learning anatomy is still scattered across flat 2D diagrams, dense textbooks, and
+              disconnected apps. A gym-goer knows the exercise but not which muscle it trains,
+              where that muscle attaches, or why their form feels wrong. A trainer needs a visual
+              to explain movement to a client. A medical student needs origin, insertion, and
+              nerve supply in one place. Existing 3D anatomy apps are either expensive, or built
+              only for viewing, with no connection to actual training.
+            </p>
+          </section>
+
+          <section className="credits-section about-section">
+            <h3>{hi ? 'समाधान' : 'The solution'}</h3>
+            <p>
+              Ryvom Atlas is a free, browser-based 3D anatomy and resistance-training atlas. Tap
+              any of 1,373 selectable structures on the 3D body and move from &ldquo;what is
+              this?&rdquo; to &ldquo;how do I train it?&rdquo; in one place — no install, no
+              account, and designed to work properly on a phone.
+            </p>
+          </section>
+
+          <section className="credits-section about-section">
+            <h3>{hi ? 'यह किसके लिए है' : 'Who it is for'}</h3>
+            <div className="about-use-cases">
+              {USE_CASES.map((u) => (
+                <article className="about-use-card" key={u.title}>
+                  <h4>{hi ? u.titleHi : u.title}</h4>
+                  <p>{u.body}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="credits-section about-section">
+            <h3>{hi ? 'मुख्य सुविधाएँ' : 'Key features'}</h3>
+            <ul className="about-features">
+              {FEATURES.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="credits-section about-section">
+            <h3>{hi ? 'स्रोत, लाइसेंस और सत्यापन' : 'Credits, licences & verification'}</h3>
+          </section>
 
           <section className="credits-section">
             <h3>3D Anatomy Geometry (CC BY-SA 4.0)</h3>
