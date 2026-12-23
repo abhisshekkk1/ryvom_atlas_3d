@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#22252A" />
+      <stop offset="100%" stop-color="#111317" />
+    </radialGradient>
+    <linearGradient id="coralToBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF7F50" />
+      <stop offset="35%" stop-color="#E85A3C" />
+      <stop offset="68%" stop-color="#334B82" />
+      <stop offset="100%" stop-color="#1E305C" />
+    </linearGradient>
+    <linearGradient id="blueToCoral" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1C2E57" />
+      <stop offset="32%" stop-color="#324E8C" />
+      <stop offset="68%" stop-color="#D94F35" />
+      <stop offset="100%" stop-color="#F26B47" />
+    </linearGradient>
+    <linearGradient id="goldRibbon" x1="0%" y1="50%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8C6B3A" />
+      <stop offset="30%" stop-color="#DFC186" />
+      <stop offset="60%" stop-color="#B89352" />
+      <stop offset="100%" stop-color="#EBD39D" />
+    </linearGradient>
+    <linearGradient id="goldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4E2B8" />
+      <stop offset="45%" stop-color="#C9A86A" />
+      <stop offset="100%" stop-color="#7E6030" />
+    </linearGradient>
+    <linearGradient id="muscleRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF7A52" />
+      <stop offset="55%" stop-color="#C94127" />
+      <stop offset="100%" stop-color="#7A2013" />
+    </linearGradient>
+    <linearGradient id="textCream" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F7F1E1" />
+      <stop offset="100%" stop-color="#D6CCB2" />
+    </linearGradient>
+    <linearGradient id="textGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EBD59E" />
+      <stop offset="100%" stop-color="#B39252" />
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.65" />
+    </filter>
+    <filter id="textShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.6" />
+    </filter>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#bgGrad)" />
+  <g filter="url(#softShadow)">
+    <path d="M 485 145 C 430 145, 395 230, 355 345 C 305 490, 265 565, 248 640 C 242 668, 288 672, 305 638 C 340 568, 378 465, 425 345 C 462 252, 488 188, 520 175 C 510 155, 498 145, 485 145 Z" fill="url(#coralToBlue)" />
+    <g fill="none" stroke="#111317" stroke-opacity="0.28" stroke-width="2.2">
+      <path d="M 476 150 C 425 180, 370 330, 264 652" />
+      <path d="M 488 152 C 438 190, 385 340, 278 650" />
+      <path d="M 500 158 C 450 205, 398 350, 291 644" />
+    </g>
+    <path d="M 495 145 C 548 145, 588 228, 635 345 C 685 470, 720 565, 745 642 C 752 665, 698 668, 682 638 C 645 572, 608 468, 560 348 C 528 265, 502 195, 472 178 C 478 158, 486 145, 495 145 Z" fill="url(#blueToCoral)" />
+    <g fill="none" stroke="#111317" stroke-opacity="0.28" stroke-width="2.2">
+      <path d="M 506 150 C 555 190, 610 340, 700 645" />
+      <path d="M 518 158 C 568 205, 622 350, 715 648" />
+      <path d="M 528 168 C 580 220, 635 360, 730 646" />
+    </g>
+    <path d="M 605 322 C 695 342, 718 405, 668 452 C 625 492, 515 478, 445 485" fill="none" stroke="#7A5B2C" stroke-width="26" stroke-linecap="round" />
+    <path d="M 248 632 C 278 552, 345 498, 455 462 C 565 426, 658 410, 672 368 C 678 348, 655 332, 625 325 C 665 338, 695 362, 686 402 C 674 456, 568 485, 465 516 C 365 546, 305 588, 254 648 Z" fill="url(#goldRibbon)" />
+    <g fill="none" stroke="#5E451F" stroke-opacity="0.38" stroke-width="2">
+      <path d="M 255 636 C 305 568, 375 518, 472 486 C 572 454, 664 432, 680 384" />
+      <path d="M 262 640 C 318 576, 388 528, 480 496 C 578 464, 670 442, 684 394" />
+    </g>
+    <g transform="translate(0, 0)">
+      <path d="M 465 368 C 430 375, 395 402, 360 426 L 348 438 C 344 442, 336 446, 334 452 C 338 452, 346 448, 354 442 L 372 434 C 408 414, 442 396, 472 385 Z" fill="url(#muscleRed)" stroke="url(#goldMetal)" stroke-width="2.5" />
+      <path d="M 522 365 C 555 348, 592 322, 622 292 L 635 276 C 638 268, 646 264, 650 264 C 648 272, 644 280, 640 288 C 612 325, 572 358, 526 384 Z" fill="url(#muscleRed)" stroke="url(#goldMetal)" stroke-width="2.5" />
+      <path d="M 622 292 C 630 278, 642 264, 656 262 C 655 272, 648 286, 634 298 Z" fill="url(#goldMetal)" />
+      <path d="M 360 426 C 348 432, 334 440, 326 448 C 334 454, 348 446, 362 436 Z" fill="url(#goldMetal)" />
+      <path d="M 480 488 C 455 522, 428 552, 398 588 L 368 632 L 378 648 C 382 652, 392 648, 394 640 L 386 626 L 422 590 C 454 558, 480 528, 502 496 Z" fill="url(#muscleRed)" stroke="url(#goldMetal)" stroke-width="2.5" />
+      <path d="M 512 480 C 548 502, 578 525, 586 552 C 590 564, 576 588, 558 612 L 542 642 L 552 658 C 556 662, 565 656, 566 648 L 560 634 L 584 600 C 602 574, 610 554, 602 536 C 590 508, 556 485, 522 465 Z" fill="url(#muscleRed)" stroke="url(#goldMetal)" stroke-width="2.5" />
+      <path d="M 465 368 C 482 355, 512 354, 528 366 C 534 388, 526 420, 518 448 C 514 466, 514 480, 508 492 C 492 498, 478 492, 474 476 C 472 454, 468 418, 462 390 Z" fill="url(#goldMetal)" />
+      <path d="M 472 372 C 488 364, 506 364, 522 372 C 520 392, 508 402, 496 398 C 484 402, 474 392, 472 372 Z" fill="url(#muscleRed)" />
+      <path d="M 476 406 C 492 406, 502 414, 504 432 C 490 436, 480 426, 476 406 Z" fill="#233763" />
+      <path d="M 508 406 C 518 406, 524 416, 520 434 C 512 436, 508 424, 508 406 Z" fill="url(#muscleRed)" />
+      <circle cx="504" cy="482" r="22" fill="url(#goldMetal)" stroke="#111317" stroke-width="2" />
+      <circle cx="504" cy="482" r="14" fill="#233763" />
+      <circle cx="504" cy="482" r="8" fill="#DFC186" />
+      <path d="M 488 358 L 494 334 L 510 336 L 508 358 Z" fill="url(#muscleRed)" />
+      <path d="M 498 286 C 516 286, 528 302, 526 320 C 524 334, 514 344, 500 344 C 486 344, 476 332, 476 314 C 476 298, 486 286, 498 286 Z" fill="url(#goldMetal)" />
+      <path d="M 508 294 C 518 296, 522 308, 520 322 C 516 328, 512 332, 506 334" fill="none" stroke="#FFF4D8" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" />
+      <circle cx="590" cy="548" r="6" fill="url(#goldMetal)" />
+      <circle cx="422" cy="552" r="5" fill="url(#goldMetal)" />
+      <circle cx="384" cy="628" r="4" fill="url(#goldMetal)" />
+      <circle cx="556" cy="638" r="4" fill="url(#goldMetal)" />
+    </g>
+  </g>
+  <g transform="translate(500, 772)" text-anchor="middle" filter="url(#textShadow)">
+    <text font-family="'Montserrat', 'Futura', 'Segoe UI', sans-serif" font-size="108" font-weight="800" letter-spacing="14" fill="url(#textCream)">RYVOM</text>
+  </g>
+  <g transform="translate(500, 845)" text-anchor="middle" filter="url(#textShadow)">
+    <text font-family="'Montserrat', 'Futura', 'Segoe UI', sans-serif" font-size="52" font-weight="500" letter-spacing="22" fill="url(#textGold)">ATLAS</text>
+  </g>
+</svg>

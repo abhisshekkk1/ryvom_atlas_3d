@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Dumbbell, X } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { ExerciseVideoLink } from './ExerciseVideoLink';
 import { getExerciseTitle, getStructureTitle } from '../i18n/localize';
 import type { LangCode } from '../i18n/strings';
 import type { ExerciseRecord, StructureRecord } from '../types/anatomy';
@@ -79,7 +80,8 @@ export function ExerciseFinder({ open, lang, exercises, structures, onClose, onP
           <p className="muted-line">{visible.length} exercise{visible.length === 1 ? '' : 's'} match. Selecting one frames its primary muscle in the atlas.</p>
           <div className="finder-grid">
             {visible.map((ex) => (
-              <button key={ex.id} type="button" className="finder-card" onClick={() => onPickExercise(ex)}>
+              <div key={ex.id} className="finder-card">
+                <button type="button" className="finder-card-main" onClick={() => onPickExercise(ex)}>
                 <strong>{getExerciseTitle(ex.id, ex.name, lang)}</strong>
                 <span>
                   {ex.primaryMuscleIds
@@ -94,7 +96,9 @@ export function ExerciseFinder({ open, lang, exercises, structures, onClose, onP
                   <em>{ex.difficulty}</em>
                   <em>{ex.programming.sets} × {ex.programming.reps}</em>
                 </span>
-              </button>
+                </button>
+                <ExerciseVideoLink exerciseId={ex.id} exerciseName={ex.name} />
+              </div>
             ))}
           </div>
         </div>

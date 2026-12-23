@@ -1,0 +1,259 @@
+{
+  "barbell-bench-press": {
+    "url": "https://www.youtube.com/watch?v=ukDEXCXJxdM",
+    "title": "Barbell Bench Press Medium-Grip | Exercise Guide",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "incline-dumbbell-press": {
+    "url": "https://www.youtube.com/watch?v=8bfJ3sfUTos",
+    "title": "Incline Dumbbell Press with Hunter Labrada | Exercise Guide",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Description specifies a slight incline, matching low-incline."
+  },
+  "push-up": {
+    "url": "https://www.youtube.com/watch?v=XIHO5t_VBPQ",
+    "title": "Pushups - Chest Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "dumbbell-chest-fly": {
+    "url": "https://www.youtube.com/watch?v=QwuUZ5wgQOk",
+    "title": "Dumbbell Flyes - Chest Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "scapular-push-up": {
+    "url": "https://www.youtube.com/results?search_query=bodybuilding.com+scapular+push-up+push-up+plus",
+    "title": null,
+    "channel": "Bodybuilding.com",
+    "verified": false,
+    "note": "No official Bodybuilding.com scapular push-up/push-up-plus demonstration found."
+  },
+  "overhead-barbell-press": {
+    "url": "https://www.youtube.com/watch?v=8E4oWpi0RkA",
+    "title": "Standing Military Press - Shoulder Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "dumbbell-lateral-raise": {
+    "url": "https://www.youtube.com/watch?v=E3abEP8SIh0",
+    "title": "Side Lateral Raise | Exercise Guide",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "face-pull": {
+    "url": "https://www.youtube.com/watch?v=tkLTR4b6cAk",
+    "title": "Face Pull - Shoulder Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "side-lying-external-rotation": {
+    "url": "https://www.youtube.com/results?search_query=bodybuilding.com+side-lying+dumbbell+external+rotation",
+    "title": null,
+    "channel": "Bodybuilding.com",
+    "verified": false,
+    "note": "No official Bodybuilding.com side-lying external rotation demonstration found."
+  },
+  "pull-up": {
+    "url": "https://www.youtube.com/watch?v=WXMKjV11lAk",
+    "title": "Pullups - Back Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Video ID/title verified via embedded Bodybuilding.com exercise guide listing."
+  },
+  "lat-pulldown": {
+    "url": "https://www.youtube.com/watch?v=lueEJGjTuPQ",
+    "title": "Wide-Grip Lat Pulldown | Back Exercise Guide",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "chest-supported-row": {
+    "url": "https://www.youtube.com/watch?v=w0KnlQ-b7jw",
+    "title": "Lying T-Bar Row - Back Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Bodybuilding.com lists 'Chest Supported Row' as an alternate name; equipment is a T-bar machine, not dumbbells."
+  },
+  "barbell-bent-over-row": {
+    "url": "https://www.youtube.com/watch?v=-xlBxIMqh3A",
+    "title": "Bent Over Barbell Row - Back Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "back-extension": {
+    "url": "https://www.youtube.com/watch?v=qtjJUWCnDyE",
+    "title": "Hyperextensions (Back Extensions) - Core / Back Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Title/channel verified via embedded video listing."
+  },
+  "bird-dog": {
+    "url": "https://www.youtube.com/results?search_query=bodybuilding.com+bird+dog+exercise",
+    "title": null,
+    "channel": "Bodybuilding.com",
+    "verified": false,
+    "note": "No official Bodybuilding.com bird-dog demonstration found."
+  },
+  "cervical-chin-tuck": {
+    "url": "https://www.youtube.com/results?search_query=bodybuilding.com+cervical+chin+tuck",
+    "title": null,
+    "channel": "Bodybuilding.com",
+    "verified": false,
+    "note": "No official Bodybuilding.com chin-tuck demonstration found; their neck-training video does not show chin tucks."
+  },
+  "barbell-biceps-curl": {
+    "url": "https://www.youtube.com/watch?v=dDI8ClxRS04",
+    "title": "Barbell Curl - Biceps Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "incline-dumbbell-curl": {
+    "url": "https://www.youtube.com/watch?v=Sl9vRG3F5p8",
+    "title": "Insane Superset Arm Workout for Mass | Abel Albonetti",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Workout video; includes an Incline Dumbbell Curl segment with form cues. No standalone guide found."
+  },
+  "hammer-curl": {
+    "url": "https://www.youtube.com/watch?v=0IAM2YtviQY",
+    "title": "Hammer Curl - Biceps Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "overhead-triceps-extension": {
+    "url": "https://www.youtube.com/watch?v=H6E9p0GXNhY",
+    "title": "Standing Dumbbell Triceps Extension",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Video ID verified via embedded Bodybuilding.com exercise listing."
+  },
+  "cable-triceps-pushdown": {
+    "url": "https://www.youtube.com/watch?v=HIKzvHkibWc",
+    "title": "Triceps Pushdown - Tricep Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "wrist-curl": {
+    "url": "https://www.youtube.com/results?search_query=bodybuilding.com+wrist+curl+forearm",
+    "title": null,
+    "channel": "Bodybuilding.com",
+    "verified": false,
+    "note": "No official Bodybuilding.com palms-up wrist curl video verified."
+  },
+  "wrist-extension": {
+    "url": "https://www.youtube.com/watch?v=1CMOY4yT7-Q",
+    "title": "Palms-Down Wrist Curl Over A Bench",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Video ID verified via embedded Bodybuilding.com exercise listing."
+  },
+  "dead-bug": {
+    "url": "https://www.youtube.com/watch?v=4XLEnwUr1d8",
+    "title": "Dead Bug - Abdominal / Core Exercise Guide",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "pallof-press": {
+    "url": "https://www.youtube.com/results?search_query=bodybuilding.com+pallof+press",
+    "title": null,
+    "channel": "Bodybuilding.com",
+    "verified": false,
+    "note": "No official Bodybuilding.com Pallof press demonstration found."
+  },
+  "ab-wheel-rollout": {
+    "url": "https://www.youtube.com/watch?v=vH-CGlxES8w",
+    "title": "Sculpt Monster Abs With Just 4 Moves | Rodney Razor",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Workout video; includes an Ab Roll-Out segment with form cues."
+  },
+  "diaphragmatic-bracing": {
+    "url": "https://www.youtube.com/results?search_query=bodybuilding.com+diaphragmatic+breathing+bracing",
+    "title": null,
+    "channel": "Bodybuilding.com",
+    "verified": false,
+    "note": "No official Bodybuilding.com diaphragmatic breathing/bracing demonstration found."
+  },
+  "barbell-back-squat": {
+    "url": "https://www.youtube.com/watch?v=vNmdIUYmQ0A",
+    "title": "Barbell Back Squat with Hunter Labrada | Exercise Guide",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "bulgarian-split-squat": {
+    "url": "https://www.youtube.com/watch?v=qWgPNE-m-XQ",
+    "title": "Best Lower-Body Workout | Emily Plajer, NPC Bikini Competitor",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Workout video; includes a Bulgarian Split Squat segment with form cues."
+  },
+  "barbell-hip-thrust": {
+    "url": "https://www.youtube.com/watch?v=Fk1OfkMmVt4",
+    "title": "Barbell Hip Thrust - Legs / Glutes Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "romanian-deadlift": {
+    "url": "https://www.youtube.com/watch?v=ZcIIC6TMCLM",
+    "title": "The One Exercise Every Leg Day Needs",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Bodybuilding.com video teaching Romanian deadlift form."
+  },
+  "conventional-deadlift": {
+    "url": "https://www.youtube.com/watch?v=PUNxkzCjWNk",
+    "title": "Barbell Deadlift Bent Row Complex | Exercise Guide",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Demonstrates conventional barbell deadlift as the first half of the complex; no standalone guide verified."
+  },
+  "leg-extension": {
+    "url": "https://www.youtube.com/watch?v=9nmAtebIwy8",
+    "title": "How to Do Leg Extensions | Julian Smith, The Quad Guy",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "seated-leg-curl": {
+    "url": "https://www.youtube.com/watch?v=-9caaOwJl0g",
+    "title": "Backside-Blasting Butt Workout | Bikini Pro Imogen Parfitt",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Workout video; includes a Seated Leg Curl segment."
+  },
+  "copenhagen-adductor-plank": {
+    "url": "https://www.youtube.com/watch?v=FtimbLEgP6o",
+    "title": "4 At-Home Workouts to Build Muscle | Team C4",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Workout video; includes Copenhagen Planks in the band workout."
+  },
+  "clamshell-band-walk": {
+    "url": "https://www.youtube.com/watch?v=qWgPNE-m-XQ",
+    "title": "Best Lower-Body Workout | Emily Plajer, NPC Bikini Competitor",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Workout video; warm-up includes monster/band walks. Clamshell itself not shown."
+  },
+  "standing-calf-raise": {
+    "url": "https://www.youtube.com/watch?v=MAMzF7iZNkc",
+    "title": "Standing Calf Raises - Calves Exercise - Bodybuilding.com",
+    "channel": "Bodybuilding.com",
+    "verified": true
+  },
+  "seated-calf-raise": {
+    "url": "https://www.youtube.com/watch?v=g52tq_GtlEE",
+    "title": "5 Move Leg Workout for Mass | Hunter Labrada",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Workout video; includes a Seated Calf Raise segment with form cues."
+  },
+  "tibialis-raise": {
+    "url": "https://www.youtube.com/watch?v=mPdwmqzyv1I",
+    "title": "Total Tibialis Transforma-SHIN Throwdown to Failure | Kizzito Ejam Shin Workout",
+    "channel": "Bodybuilding.com",
+    "verified": true,
+    "note": "Bodybuilding.com shin/tibialis workout video."
+  }
+}

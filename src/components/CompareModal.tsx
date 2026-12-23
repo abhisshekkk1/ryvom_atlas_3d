@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, ChevronRight, FlaskConical, X } from 'lucide-react';
+import { ExerciseVideoLink } from './ExerciseVideoLink';
 import { getExerciseTitle, getHiUiString, getStructureTitle } from '../i18n/localize';
 import type { LangCode } from '../i18n/strings';
 import type {
@@ -88,6 +89,7 @@ export function CompareModal({
         </div>
       </div>
 
+      <ExerciseVideoLink exerciseId={ex.id} exerciseName={ex.name} />
       <p className="note-text">{ex.generalSummary}</p>
 
       <div className="info-card">

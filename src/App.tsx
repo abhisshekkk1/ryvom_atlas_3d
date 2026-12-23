@@ -15,9 +15,9 @@ import {
   Info,
   Languages,
   Layers,
+  Monitor,
   Moon,
   MousePointerClick,
-  Move3d,
   Pause,
   RotateCcw,
   RotateCw,
@@ -149,14 +149,24 @@ export function App() {
   const [loadError, setLoadError] = useState<{ message: string; layer?: LayerId } | null>(null);
   const [loadingLayers, setLoadingLayers] = useState<LayerId[]>([]);
   const [loadProgress, setLoadProgress] = useState<Partial<Record<LayerId, number>>>({});
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    readStored<'light' | 'dark'>(
-      'theme',
-      typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light'
-    )
+  // Theme preference: Light / Dark / Auto (system). Existing saved
+  // light/dark choice is honoured; new users default to Auto.
+  const [themePref, setThemePref] = useState<'light' | 'dark' | 'auto'>(() => {
+    const savedPref = readStored<'light' | 'dark' | 'auto' | null>('theme-pref', null);
+    if (savedPref) return savedPref;
+    const legacy = readStored<'light' | 'dark' | null>('theme', null);
+    return legacy ?? 'auto';
+  });
+  const [systemDark, setSystemDark] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches)
   );
+  const theme: 'light' | 'dark' =
+    themePref === 'auto' ? (systemDark ? 'dark' : 'light') : themePref;
+  const cycleTheme = useCallback(() => {
+    setThemePref((prev) => (prev === 'light' ? 'dark' : prev === 'dark' ? 'auto' : 'light'));
+  }, []);
   const [showPins, setShowPins] = useState(() => readStored<boolean>('showPins', true));
   const [hintDismissed, setHintDismissed] = useState(() => readStored<boolean>('hint-dismissed', false));
   const [bookmarks, setBookmarks] = useState<SavedItemRef[]>(() => readStored<SavedItemRef[]>('bookmarks', []));
@@ -246,7 +256,7 @@ export function App() {
   useEffect(() => writeStored('mode', mode), [mode]);
   useEffect(() => writeStored('lang', lang), [lang]);
   useEffect(() => writeStored('layers', layers), [layers]);
-  useEffect(() => writeStored('theme', theme), [theme]);
+  useEffect(() => writeStored('theme-pref', themePref), [themePref]);
   useEffect(() => writeStored('showPins', showPins), [showPins]);
   useEffect(() => writeStored('bookmarks', bookmarks), [bookmarks]);
   useEffect(() => writeStored('recents', recents), [recents]);
@@ -278,6 +288,13 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const selectStructureRecord = useCallback(
     (structure: StructureRecord, clickedNodeName?: string) => {
@@ -646,7 +663,7 @@ export function App() {
       { id: 'act-tour', title: 'Start joint tour', subtitle: 'Guided tour of 7 joints', kind: 'Action' as const, run: startTour },
       { id: 'act-finder', title: 'Exercise finder', subtitle: 'Filter 39 exercises', kind: 'Action' as const, run: () => setFinderOpen(true) },
       { id: 'act-quiz', title: 'Open quiz', subtitle: 'Anatomy quiz', kind: 'Action' as const, run: () => setQuizOpen(true) },
-      { id: 'act-theme', title: 'Toggle dark mode', subtitle: 'Light / dark theme', kind: 'Action' as const, run: () => setTheme((th) => (th === 'light' ? 'dark' : 'light')) },
+      { id: 'act-theme', title: 'Theme: Light / Dark / Auto', subtitle: `Current: ${themePref}`, kind: 'Action' as const, run: () => cycleTheme() },
       { id: 'act-shot', title: 'Save screenshot', subtitle: 'Download PNG of current view', kind: 'Action' as const, run: handleScreenshot },
       { id: 'act-shortcuts', title: 'Keyboard shortcuts', subtitle: 'All shortcuts', kind: 'Action' as const, run: () => setShortcutsOpen(true) }
     ],
@@ -717,11 +734,14 @@ export function App() {
 
       <header className="top-bar">
         <div className="brand-card panel-glass">
+          <img className="brand-logo" src="/logo-mark.svg" alt="" aria-hidden="true" width={34} height={34} />
+          <div className="brand-text">
           <div className="brand-row">
             <h1>{t.brandTitle}</h1>
             <span className="brand-tag">3D</span>
           </div>
           <span className="disclaimer-inline">{t.disclaimer}</span>
+          </div>
         </div>
 
         <nav className="top-controls" aria-label="Primary controls">
@@ -825,16 +845,6 @@ export function App() {
             <span>Tour</span>
           </button>
 
-          <button
-            type="button"
-            className="nav-pill"
-            onClick={() => setTheme((th) => (th === 'light' ? 'dark' : 'light'))}
-            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            aria-pressed={theme === 'dark'}
-          >
-            {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
-            <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
-          </button>
 
           <button
             type="button"
@@ -846,6 +856,34 @@ export function App() {
             <span>Credits</span>
           </button>
         </nav>
+
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={cycleTheme}
+          aria-label={
+            lang === 'hi'
+              ? `Theme: ${themePref}. Light, Dark, Auto badalne ke liye tap karein`
+              : `Theme: ${themePref}. Tap to switch Light, Dark, Auto`
+          }
+          title={
+            lang === 'hi'
+              ? 'Light / Dark / Auto theme'
+              : 'Theme: Light / Dark / Auto'
+          }
+          data-theme-pref={themePref}
+        >
+          {themePref === 'light' ? (
+            <Sun size={17} />
+          ) : themePref === 'dark' ? (
+            <Moon size={17} />
+          ) : (
+            <Monitor size={17} />
+          )}
+          <span className="theme-label">
+            {themePref === 'light' ? 'Light' : themePref === 'dark' ? 'Dark' : 'Auto'}
+          </span>
+        </button>
       </header>
 
       {manifest && (
@@ -1131,7 +1169,7 @@ export function App() {
 
       {!hintDismissed && manifest && (
         <div className="first-hint panel-glass" role="note">
-          <Move3d size={17} />
+          <img className="hint-logo" src="/logo-mark.svg" alt="" aria-hidden="true" width={28} height={28} />
           <span>
             <strong>Drag to rotate</strong>, pinch or scroll to zoom,{' '}
             <MousePointerClick size={13} /> tap a muscle or joint pin to inspect it.

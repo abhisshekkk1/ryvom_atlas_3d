@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -29,6 +29,7 @@ import {
   getStructureWhatItDoes
 } from '../i18n/localize';
 import { UI_STRINGS, type LangCode } from '../i18n/strings';
+import { ExerciseVideoLink } from './ExerciseVideoLink';
 import { formatMeshDisplayName } from '../utils/structureLookup';
 import type {
   EvidenceCardRecord,
@@ -91,7 +92,46 @@ export function DetailPanel({
 }: Props) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const touchStartY = useRef<number | null>(null);
+  const selectionKey =
+    selection?.kind === 'structure'
+      ? `s:${selection.structure.id}`
+      : selection?.kind === 'joint'
+        ? `j:${selection.joint.id}`
+        : selection
+          ? `r:${selection.node.nodeName}`
+          : '';
+  useEffect(() => {
+    setExpanded(false);
+  }, [selectionKey]);
   if (!selection) return null;
+
+  const isPhone = () =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+  // Scrolling down inside the sheet auto-expands it to full height;
+  // no need to tap Expand. Pulling down at the very top collapses it.
+  const handleSheetScroll = (e: React.UIEvent<HTMLElement>) => {
+    const el = e.target as HTMLElement;
+    if (!el.classList?.contains('detail-scroll')) return;
+    if (isPhone() && !expanded && el.scrollTop > 6) setExpanded(true);
+  };
+  const handleSheetTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    touchStartY.current = e.touches[0]?.clientY ?? null;
+  };
+  const handleSheetTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    if (!isPhone() || touchStartY.current === null) return;
+    const y = e.touches[0]?.clientY;
+    if (y === undefined) return;
+    const dy = touchStartY.current - y; // >0 = finger moving up = scrolling down
+    const scroller = (e.target as HTMLElement).closest?.('.detail-scroll') as HTMLElement | null;
+    if (!expanded && dy > 28 && scroller) {
+      setExpanded(true);
+      touchStartY.current = y;
+    } else if (expanded && dy < -80 && scroller && scroller.scrollTop <= 0) {
+      setExpanded(false);
+      touchStartY.current = y;
+    }
+  };
 
   const t = UI_STRINGS[lang];
   const exerciseMap = new Map(exercises.map((e) => [e.id, e]));
@@ -118,6 +158,9 @@ export function DetailPanel({
     <section
       className={`detail-drawer panel-glass ${isolate ? 'is-isolated' : ''} ${expanded ? 'is-expanded' : ''}`}
       aria-label="Structure details"
+      onScrollCapture={handleSheetScroll}
+      onTouchStart={handleSheetTouchStart}
+      onTouchMove={handleSheetTouchMove}
     >
       <button
         type="button"
@@ -470,6 +513,7 @@ export function DetailPanel({
                         <span>
                           {ex.equipment} · {ex.programming.sets} × {ex.programming.reps}
                         </span>
+                        <ExerciseVideoLink exerciseId={ex.id} exerciseName={ex.name} />
                       </div>
                     );
                   })}

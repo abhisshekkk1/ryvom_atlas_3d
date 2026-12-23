@@ -26,6 +26,7 @@ export function CreditsModal({ open, manifest, onClose }: Props) {
         </div>
 
         <div className="modal-body">
+          <img className="credits-logo" src="/logo.svg" alt="Ryvom Atlas logo" width={180} height={180} />
           <div className="disclaimer-box">
             <ShieldAlert size={18} />
             <div>
@@ -116,6 +117,15 @@ export function CreditsModal({ open, manifest, onClose }: Props) {
                 <strong>Lucide Icons</strong> (ISC).
               </li>
             </ul>
+          </section>
+
+          <section className="credits-section">
+            <h3>Exercise Form Videos</h3>
+            <p>
+              &ldquo;Watch form video&rdquo; links open Bodybuilding.com exercise videos on
+              YouTube in a new tab. Videos belong to Bodybuilding.com; Ryvom Atlas only links
+              to them and does not embed or host them.
+            </p>
           </section>
 
           <section className="credits-section">
