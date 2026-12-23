@@ -17,7 +17,7 @@ import {
   Layers,
   Monitor,
   Moon,
-  MousePointerClick,
+  MoreHorizontal,
   Pause,
   RotateCcw,
   RotateCw,
@@ -44,7 +44,7 @@ const ExerciseFinder = lazy(() => import('./components/ExerciseFinder').then((m)
 const ShortcutsModal = lazy(() => import('./components/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal })));
 const ReportModal = lazy(() => import('./components/ReportModal').then((m) => ({ default: m.ReportModal })));
 import type { ReportContext } from './components/ReportModal';
-import { getHiUiString, getStructureTitle } from './i18n/localize';
+import { getHiUiString, getStructureTitle, loadHindi } from './i18n/localize';
 import { UI_STRINGS, type LangCode } from './i18n/strings';
 import { AtlasViewer } from './engine/AtlasViewer';
 import {
@@ -52,7 +52,6 @@ import {
   pushRecent,
   readStored,
   resolveTheme,
-  trackEvent,
   writeStored,
   type SavedItemRef,
   type ThemePref
@@ -65,13 +64,6 @@ import {
   searchAtlas,
   type LayerToggleState
 } from './utils/structureLookup';
-import musclesData from './data/muscles.json';
-import bonesData from './data/bones.json';
-import connectiveData from './data/connective.json';
-import jointsData from './data/joints.json';
-import exercisesData from './data/exercises.json';
-import evidenceData from './data/evidence.json';
-import quizData from './data/quiz.json';
 import type {
   CameraView,
   EvidenceCardRecord,
@@ -111,7 +103,7 @@ function getInitialUrlConfig() {
   const lang: LangCode = rawLang === 'hi' ? 'hi' : rawLang === 'en' ? 'en' : storedLang === 'hi' ? 'hi' : 'en';
 
   const lParam = params.get('l');
-  let layers: LayerToggleState = { ...DEFAULT_LAYERS, ...readStored<Partial<LayerToggleState>>('layers', {}) };
+  let layers: LayerToggleState = { ...DEFAULT_LAYERS, ...readStored<Partial<LayerToggleState>>('layers-v2', {}) };
   if (lParam !== null) {
     const active = new Set(lParam.split(',').filter(Boolean));
     layers = {
@@ -183,12 +175,6 @@ export function App() {
     readStored<'auto' | 'high' | 'balanced'>('quality', 'auto')
   );
   const [xray, setXray] = useState(0);
-  const [visited, setVisited] = useState<string[]>(() => readStored<string[]>('visited', []));
-  const [quizBest, setQuizBest] = useState(() => readStored<number>('quiz-best', 0));
-  const [quizStreak, setQuizStreak] = useState(() => readStored<number>('quiz-streak', 0));
-  const [installEvent, setInstallEvent] = useState<Event | null>(null);
-  const [installDismissed, setInstallDismissed] = useState(() => readStored<boolean>('install-dismissed', false));
-  const quizRecordedRef = useRef(false);
 
   const [mode, setMode] = useState<UserMode>(initialConfig.mode);
   const [lang, setLang] = useState<LangCode>(initialConfig.lang);
@@ -224,13 +210,34 @@ export function App() {
   const [resetCounter, setResetCounter] = useState(0);
   const [focusCounter, setFocusCounter] = useState(0);
 
-  const muscles = musclesData as StructureRecord[];
-  const bones = bonesData as StructureRecord[];
-  const connective = connectiveData as StructureRecord[];
-  const joints = jointsData as JointRecord[];
-  const exercises = exercisesData as ExerciseRecord[];
-  const evidence = evidenceData as EvidenceCardRecord[];
-  const quizQuestions = quizData as QuizQuestion[];
+  // Anatomy records (~570 KB JSON) load in parallel after first paint;
+  // the shell, search button and welcome card are usable immediately.
+  const [muscles, setMuscles] = useState<StructureRecord[]>([]);
+  const [bones, setBones] = useState<StructureRecord[]>([]);
+  const [connective, setConnective] = useState<StructureRecord[]>([]);
+  const [joints, setJoints] = useState<JointRecord[]>([]);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([
+      import('./data/muscles.json'),
+      import('./data/bones.json'),
+      import('./data/connective.json'),
+      import('./data/joints.json')
+    ]).then(([m, b, c, j]) => {
+      if (!live) return;
+      setMuscles(m.default as StructureRecord[]);
+      setBones(b.default as StructureRecord[]);
+      setConnective(c.default as StructureRecord[]);
+      setJoints(j.default as JointRecord[]);
+    });
+    return () => { live = false; };
+  }, []);
+  // Exercise/evidence/quiz data (~104 KB) loads on first use, not at startup.
+  const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
+  const [evidence, setEvidence] = useState<EvidenceCardRecord[]>([]);
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [, setHiReady] = useState(0);
 
   const allStructures = useMemo(
     () => [...muscles, ...bones, ...connective],
@@ -257,39 +264,34 @@ export function App() {
     return () => abort.abort();
   }, [manifestAttempt]);
 
+  useEffect(() => {
+    if (lang === 'hi') void loadHindi().then(() => setHiReady((c) => c + 1));
+  }, [lang]);
+  useEffect(() => {
+    if ((selection || finderOpen || compareOpen || paletteOpen) && exercises.length === 0) {
+      void import('./data/exercises.json').then((m) => setExercises(m.default as ExerciseRecord[]));
+    }
+  }, [selection, finderOpen, compareOpen, paletteOpen, exercises.length]);
+  useEffect(() => {
+    if ((selection || evidenceOpen || compareOpen) && evidence.length === 0) {
+      void import('./data/evidence.json').then((m) => setEvidence(m.default as EvidenceCardRecord[]));
+    }
+  }, [selection, evidenceOpen, compareOpen, evidence.length]);
+  useEffect(() => {
+    if (quizOpen && quizQuestions.length === 0) {
+      void import('./data/quiz.json').then((m) => setQuizQuestions(m.default as QuizQuestion[]));
+    }
+  }, [quizOpen, quizQuestions.length]);
+
   // Persist preferences (URL params still win on first load).
   useEffect(() => writeStored('mode', mode), [mode]);
   useEffect(() => writeStored('lang', lang), [lang]);
-  useEffect(() => writeStored('layers', layers), [layers]);
+  useEffect(() => writeStored('layers-v2', layers), [layers]);
   useEffect(() => writeStored('theme-pref', themePref), [themePref]);
   useEffect(() => writeStored('showPins', showPins), [showPins]);
   useEffect(() => writeStored('bookmarks', bookmarks), [bookmarks]);
   useEffect(() => writeStored('recents', recents), [recents]);
   useEffect(() => writeStored('quality', quality), [quality]);
-  useEffect(() => writeStored('visited', visited), [visited]);
-  useEffect(() => {
-    const onInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallEvent(e);
-    };
-    window.addEventListener('beforeinstallprompt', onInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onInstall);
-  }, []);
-  useEffect(() => {
-    if (!quizCompleted || quizRecordedRef.current) return;
-    quizRecordedRef.current = true;
-    setQuizBest((best) => {
-      const next = Math.max(best, quizScore);
-      writeStored('quiz-best', next);
-      return next;
-    });
-    setQuizStreak((streak) => {
-      const passed = quizAnsweredCount > 0 && quizScore / quizAnsweredCount >= 0.6;
-      const next = passed ? streak + 1 : 0;
-      writeStored('quiz-streak', next);
-      return next;
-    });
-  }, [quizAnsweredCount, quizCompleted, quizScore]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -303,9 +305,7 @@ export function App() {
 
   const selectStructureRecord = useCallback(
     (structure: StructureRecord, clickedNodeName?: string) => {
-      trackEvent('structure_open', structure.id);
       setRecents((prev) => pushRecent(prev, { kind: 'structure', id: structure.id }));
-      setVisited((prev) => (prev.includes(structure.id) ? prev : [...prev, structure.id]));
       setSelection({ kind: 'structure', structure, clickedNodeName });
       setLayers((prev) => {
         if (structure.layer === 'joints-ligaments') {
@@ -326,9 +326,7 @@ export function App() {
   );
 
   const selectJointRecord = useCallback((joint: JointRecord, clickedNodeName?: string) => {
-    trackEvent('joint_open', joint.id);
     setRecents((prev) => pushRecent(prev, { kind: 'joint', id: joint.id }));
-    setVisited((prev) => (prev.includes(joint.id) ? prev : [...prev, joint.id]));
     setSelection({ kind: 'joint', joint, clickedNodeName });
     setSearchOpen(false);
     setLayersOpen(false);
@@ -336,7 +334,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!manifest || deepLinkAppliedRef.current) return;
+    if (!manifest || allStructures.length === 0 || deepLinkAppliedRef.current) return;
     deepLinkAppliedRef.current = true;
     if (initialConfig.structureId) {
       const targetStruct = allStructures.find((item) => item.id === initialConfig.structureId);
@@ -522,6 +520,7 @@ export function App() {
         setPaletteOpen(false);
         setFinderOpen(false);
         setShortcutsOpen(false);
+        setMoreOpen(false);
         setTourIndex(null);
       } else if (!inInput && e.key.toLowerCase() === 'r') {
         handleReset();
@@ -579,7 +578,6 @@ export function App() {
     a.href = viewer.captureScreenshot();
     a.download = `ryvom-atlas-${selectionRef?.id ?? 'view'}.png`;
     a.click();
-    trackEvent('screenshot', selectionRef?.id);
   }, [selection]);
 
   const startTour = useCallback(() => {
@@ -647,7 +645,6 @@ export function App() {
         subtitle: `${ex.pattern} · ${ex.equipment}`,
         kind: 'Exercise' as const,
         run: () => {
-          trackEvent('exercise_open', ex.id);
           if (ex.primaryMuscleIds[0]) handleSelectStructureId(ex.primaryMuscleIds[0]);
         }
       })),
@@ -660,19 +657,6 @@ export function App() {
     ],
     [allStructures, exercises, handleScreenshot, handleSelectJointId, handleSelectStructureId, joints, lang, startTour]
   );
-
-  const totalLearnable = allStructures.length + joints.length;
-  const visitedCount = visited.filter(
-    (id) => allStructures.some((x) => x.id === id) || joints.some((x) => x.id === id)
-  ).length;
-  const achievements: string[] = [
-    ...(visitedCount >= 1 ? ['First structure'] : []),
-    ...(visitedCount >= 10 ? ['Explorer · 10'] : []),
-    ...(visitedCount >= 50 ? ['Anatomist · 50'] : []),
-    ...(bookmarks.length >= 5 ? ['Collector · 5 bookmarks'] : []),
-    ...(quizBest >= 5 ? ['Quiz sharp · best 5+'] : []),
-    ...(quizStreak >= 3 ? ['On fire · 3 quiz streak'] : [])
-  ];
 
   return (
     <div className="app-shell" data-theme={theme} data-mode={mode}>
@@ -738,114 +722,99 @@ export function App() {
         <nav className="top-controls" aria-label="Primary controls">
           <button
             type="button"
-            className={`nav-pill mobile-only ${layersOpen ? 'is-active' : ''}`}
-            onClick={() => {
-              setLayersOpen((v) => !v);
-              setSearchOpen(false);
-            }}
+            className={`nav-pill ${layersOpen ? 'is-active' : ''}`}
+            onClick={() => { setLayersOpen((v) => !v); setSearchOpen(false); setMoreOpen(false); }}
             aria-label={t.layersBtn}
+            aria-expanded={layersOpen}
           >
             <Layers size={17} />
             <span>{t.layersBtn}</span>
           </button>
-
           <button
             type="button"
             className={`nav-pill ${searchOpen ? 'is-active' : ''}`}
             onClick={() => {
               setSearchOpen((v) => !v);
               setLayersOpen(false);
+              setMoreOpen(false);
               setTimeout(() => searchInputRef.current?.focus(), 20);
             }}
             aria-label="Search anatomy"
           >
             <Search size={17} id="atlas-search" />
             <span>Search</span>
-            <kbd>/</kbd>
           </button>
-
-          <button
-            type="button"
-            className={`nav-pill ${evidenceOpen ? 'is-active' : ''}`}
-            onClick={() => {
-              setActiveEvidenceId(null);
-              setEvidenceOpen(true);
-            }}
-            aria-label={t.evidenceBtn}
-          >
-            <FlaskConical size={17} />
-            <span>{t.evidenceBtn}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nav-pill ${compareOpen ? 'is-active' : ''}`}
-            onClick={() => {
-              trackEvent('compare_open');
-              setCompareOpen(true);
-              setSearchOpen(false);
-              setLayersOpen(false);
-            }}
-            aria-label={t.compareBtn}
-          >
-            <ArrowLeftRight size={17} />
-            <span>{t.compareBtn}</span>
-          </button>
-
           <button
             type="button"
             className={`nav-pill ${quizOpen ? 'is-active' : ''}`}
-            onClick={() => {
-              setQuizOpen(true);
-              setSearchOpen(false);
-              setLayersOpen(false);
-            }}
+            onClick={() => { setQuizOpen(true); setSearchOpen(false); setLayersOpen(false); setMoreOpen(false); }}
             aria-label={t.quizBtn}
           >
             <HelpCircle size={17} />
             <span>{t.quizBtn}</span>
           </button>
-
           <button
             type="button"
-            className={`nav-pill ${lang === 'hi' ? 'is-active' : ''}`}
+            className={`nav-pill nav-secondary ${lang === 'hi' ? 'is-active' : ''}`}
             onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
             aria-label="Switch language between English and Hindi"
           >
             <Languages size={17} />
-            <span>{lang === 'en' ? 'EN / हिं' : 'हिं / EN'}</span>
+            <span className="nav-optional">{lang === 'en' ? 'EN / हिं' : 'हिं / EN'}</span>
           </button>
-
-          <button type="button" className="nav-pill" onClick={() => setFinderOpen(true)} aria-label="Exercise finder">
-            <Dumbbell size={17} />
-            <span>Exercises</span>
-          </button>
-
-          <button type="button" className="nav-pill" onClick={() => setPaletteOpen(true)} aria-label="Command palette">
-            <Keyboard size={17} />
-            <span>Ctrl K</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nav-pill ${tourIndex !== null ? 'is-active' : ''}`}
-            onClick={() => (tourIndex === null ? startTour() : setTourIndex(null))}
-            aria-label="Guided joint tour"
-          >
-            <Compass size={17} />
-            <span>Tour</span>
-          </button>
-
-
-          <button
-            type="button"
-            className="nav-pill"
-            onClick={() => setCreditsOpen(true)}
-            aria-label={t.creditsBtn}
-          >
+          <button type="button" className="nav-pill nav-secondary" onClick={() => setCreditsOpen(true)} aria-label={t.creditsBtn}>
             <Info size={17} />
-            <span>About</span>
+            <span className="nav-optional">About</span>
           </button>
+          <div className="more-wrap">
+            <button
+              type="button"
+              className={`nav-pill ${moreOpen ? 'is-active' : ''}`}
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-label="More tools"
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+            >
+              <MoreHorizontal size={17} />
+              <span>More</span>
+            </button>
+            {moreOpen && (
+              <div className="more-menu panel-glass" role="menu" aria-label="More tools">
+                <button type="button" role="menuitem" className="more-mobile-only" onClick={() => { setLang((l) => (l === 'en' ? 'hi' : 'en')); setMoreOpen(false); }}>
+                  <Languages size={16} /> {lang === 'en' ? 'हिंदी में देखें' : 'View in English'}
+                  <small>Language / भाषा</small>
+                </button>
+                <button type="button" role="menuitem" className="more-mobile-only" onClick={() => { setCreditsOpen(true); setMoreOpen(false); }}>
+                  <Info size={16} /> About
+                  <small>What Ryvom Atlas is for</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setActiveEvidenceId(null); setEvidenceOpen(true); setMoreOpen(false); }}>
+                  <FlaskConical size={16} /> {t.evidenceBtn}
+                  <small>Peer-reviewed training science</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setCompareOpen(true); setMoreOpen(false); }}>
+                  <ArrowLeftRight size={16} /> {t.compareBtn}
+                  <small>Two exercises side by side</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setFinderOpen(true); setMoreOpen(false); }}>
+                  <Dumbbell size={16} /> Exercises
+                  <small>Find by muscle or equipment</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => { if (tourIndex === null) startTour(); else setTourIndex(null); setMoreOpen(false); }}>
+                  <Compass size={16} /> Joint tour
+                  <small>Guided tour of 7 joints</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setPaletteOpen(true); setMoreOpen(false); }}>
+                  <Keyboard size={16} /> Quick find <kbd>Ctrl K</kbd>
+                  <small>Search everything fast</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setShortcutsOpen(true); setMoreOpen(false); }}>
+                  <Keyboard size={16} /> Keyboard shortcuts
+                  <small>All shortcuts</small>
+                </button>
+              </div>
+            )}
+          </div>
         </nav>
 
         <button
@@ -914,16 +883,6 @@ export function App() {
               aria-label={t.searchPlaceholder}
             />
           </div>
-          {query.trim() === '' && (
-            <div className="progress-card">
-              <strong>Learning progress:</strong> {visitedCount} / {totalLearnable} structures explored
-              <span className="progress-bar"><span style={{ width: `${Math.min(100, (visitedCount / Math.max(1, totalLearnable)) * 100)}%` }} /></span>
-              Quiz best {quizBest} · streak {quizStreak} · bookmarks {bookmarks.length}
-              {achievements.length > 0 && (
-                <span className="achievements">{achievements.map((a) => <span key={a}>{a}</span>)}</span>
-              )}
-            </div>
-          )}
           {query.trim() === '' && (bookmarks.length > 0 || recents.length > 0) && (
             <div className="saved-lists">
               {bookmarks.length > 0 && (
@@ -1019,7 +978,6 @@ export function App() {
           setEvidenceOpen(true);
         }}
         onOpenComparePair={(eid) => {
-          trackEvent('exercise_open', eid);
           const second =
             exercises.find((e) => e.id !== eid && e.primaryMuscleIds[0] === exercises.find((x) => x.id === eid)?.primaryMuscleIds[0])?.id ??
             'dumbbell-chest-fly';
@@ -1058,7 +1016,7 @@ export function App() {
           type="button"
           className="cam-btn"
           onClick={() => viewerRef.current?.zoomBy(0.8)}
-          aria-label="Zoom in"
+          aria-label="Zoom in" title="Zoom in"
         >
           <ZoomIn size={16} />
         </button>
@@ -1066,7 +1024,7 @@ export function App() {
           type="button"
           className="cam-btn"
           onClick={() => viewerRef.current?.zoomBy(1.25)}
-          aria-label="Zoom out"
+          aria-label="Zoom out" title="Zoom out"
         >
           <ZoomOut size={16} />
         </button>
@@ -1087,7 +1045,7 @@ export function App() {
         >
           <Tag size={16} />
         </button>
-        <button type="button" className="cam-btn" onClick={handleScreenshot} aria-label="Save screenshot PNG">
+        <button type="button" className="cam-btn" onClick={handleScreenshot} aria-label="Save screenshot PNG" title="Save screenshot">
           <Camera size={16} />
         </button>
         <button type="button" className="cam-btn" onClick={handleReset} aria-label={t.reset}>
@@ -1158,50 +1116,35 @@ export function App() {
         </div>
       )}
 
-      {!hintDismissed && manifest && (
-        <div className="first-hint panel-glass" role="note">
-          <img className="hint-logo" src="/logo-mark.svg" alt="" aria-hidden="true" width={28} height={28} />
-          <span>
-            <strong>Drag to rotate</strong>, pinch or scroll to zoom,{' '}
-            <MousePointerClick size={13} /> tap a muscle or joint pin to inspect it.
-          </span>
-          <button
-            type="button"
-            className="toast-action"
-            onClick={() => {
-              setHintDismissed(true);
-              writeStored('hint-dismissed', true);
-            }}
-          >
-            Got it
-          </button>
-        </div>
-      )}
-
-      {installEvent && !installDismissed && (
-        <div className="first-hint install-hint panel-glass" role="note">
-          <span><strong>Install Ryvom Atlas</strong> for full-screen, offline-ready study.</span>
-          <button
-            type="button"
-            className="toast-action"
-            onClick={() => {
-              const ev = installEvent as unknown as { prompt: () => Promise<void> };
-              void ev.prompt();
-              setInstallEvent(null);
-            }}
-          >
-            Install
-          </button>
-          <button
-            type="button"
-            className="toast-action"
-            onClick={() => {
-              setInstallDismissed(true);
-              writeStored('install-dismissed', true);
-            }}
-          >
-            Later
-          </button>
+      {!hintDismissed && manifest && !selection && (
+        <div className="welcome-card panel-glass" role="note" aria-label="Getting started">
+          <div className="welcome-head">
+            <img className="hint-logo" src="/logo-mark.svg" alt="" aria-hidden="true" width={28} height={28} />
+            <strong>{lang === 'hi' ? 'शुरू करें' : 'New here?'}</strong>
+            <button
+              type="button"
+              className="icon-btn welcome-close"
+              aria-label="Dismiss welcome"
+              onClick={() => {
+                setHintDismissed(true);
+                writeStored('hint-dismissed', true);
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <p>{lang === 'hi' ? 'घुमाने के लिए खींचें, किसी मांसपेशी पर टैप करें।' : 'Drag to rotate. Tap any muscle to see what it does and how to train it.'}</p>
+          <div className="starter-chips">
+            <button type="button" className="starter-chip" onClick={() => handleSelectStructureId('pectoralis-major')}>
+              {lang === 'hi' ? 'छाती देखें' : 'Try: Chest'}
+            </button>
+            <button type="button" className="starter-chip" onClick={() => handleSelectStructureId('biceps-brachii')}>
+              {lang === 'hi' ? 'बाइसेप्स देखें' : 'Try: Biceps'}
+            </button>
+            <button type="button" className="starter-chip" onClick={() => setQuizOpen(true)}>
+              {lang === 'hi' ? 'क्विज़ लें' : 'Take the quiz'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -1310,7 +1253,6 @@ export function App() {
           }
         }}
         onRestart={() => {
-          quizRecordedRef.current = false;
           setQuizIndex(0);
           setQuizScore(0);
           setQuizAnsweredCount(0);
@@ -1353,7 +1295,6 @@ export function App() {
         structures={allStructures}
         onClose={() => setFinderOpen(false)}
         onPickExercise={(ex) => {
-          trackEvent('exercise_open', ex.id);
           setFinderOpen(false);
           if (ex.primaryMuscleIds[0]) handleSelectStructureId(ex.primaryMuscleIds[0]);
         }}

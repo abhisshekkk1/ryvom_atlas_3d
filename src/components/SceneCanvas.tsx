@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AtlasViewer, type ViewerStateInput } from '../engine/AtlasViewer';
+import type { AtlasViewer, ViewerStateInput } from '../engine/AtlasViewer';
 import type { JointRecord, LayerId, ModelManifest } from '../types/anatomy';
 
 interface Props {
@@ -12,7 +12,6 @@ interface Props {
   onLoadingChange: (layers: LayerId[]) => void;
   onProgress?: (layer: LayerId, ratio: number | null) => void;
   onError: (message: string, layer?: LayerId) => void;
-  onMetrics?: (metrics: { fps: number; loadedLayers: LayerId[]; drawCalls: number }) => void;
 }
 
 export function SceneCanvas({
@@ -24,29 +23,38 @@ export function SceneCanvas({
   onSelectJoint,
   onLoadingChange,
   onProgress,
-  onError,
-  onMetrics
+  onError
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const callbacksRef = useRef({ onSelectMesh, onSelectJoint, onLoadingChange, onProgress, onError, onMetrics });
-  callbacksRef.current = { onSelectMesh, onSelectJoint, onLoadingChange, onProgress, onError, onMetrics };
+  const callbacksRef = useRef({ onSelectMesh, onSelectJoint, onLoadingChange, onProgress, onError });
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const jointsRef = useRef(joints);
+  jointsRef.current = joints;
+  callbacksRef.current = { onSelectMesh, onSelectJoint, onLoadingChange, onProgress, onError };
 
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
-
-    const viewer = new AtlasViewer(el, manifest, joints, {
+    let viewer: AtlasViewer | null = null;
+    let cancelled = false;
+    // Three.js loads after the shell paints; the UI is interactive first.
+    void import('../engine/AtlasViewer').then(({ AtlasViewer: Viewer }) => {
+      if (cancelled) return;
+      viewer = new Viewer(el, manifest, jointsRef.current, {
       onSelectMesh: (n) => callbacksRef.current.onSelectMesh(n),
       onSelectJoint: (j) => callbacksRef.current.onSelectJoint(j),
       onLoadingChange: (l) => callbacksRef.current.onLoadingChange(l),
       onProgress: (l, r) => callbacksRef.current.onProgress?.(l, r),
-      onError: (m, l) => callbacksRef.current.onError(m, l),
-      onMetrics: (mt) => callbacksRef.current.onMetrics?.(mt)
+        onError: (m, l) => callbacksRef.current.onError(m, l)
+      });
+      viewerRef.current = viewer;
+      viewer.applyState(stateRef.current);
     });
-    viewerRef.current = viewer;
 
     return () => {
-      viewer.dispose();
+      cancelled = true;
+      viewer?.dispose();
       viewerRef.current = null;
     };
   }, [manifest]);

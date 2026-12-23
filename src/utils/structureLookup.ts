@@ -22,10 +22,10 @@ export interface LayerToggleState {
 export const DEFAULT_LAYERS: LayerToggleState = {
   'muscles-superficial': true,
   'muscles-deep': false,
-  bones: true,
+  bones: false,
   'joints-capsules': false,
   ligaments: false,
-  tendons: true,
+  tendons: false,
   fascia: false,
   attachments: false,
   jointPins: true

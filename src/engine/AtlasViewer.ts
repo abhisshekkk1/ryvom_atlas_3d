@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { PointerTap } from './PointerTap';
@@ -24,7 +23,6 @@ export interface ViewerCallbacks {
   onLoadingChange: (loadingLayers: LayerId[]) => void;
   onProgress?: (layer: LayerId, ratio: number | null) => void;
   onError: (msg: string, layer?: LayerId) => void;
-  onMetrics?: (metrics: { fps: number; loadedLayers: LayerId[]; drawCalls: number }) => void;
 }
 
 export interface ViewerStateInput {
@@ -66,7 +64,6 @@ export class AtlasViewer {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
-  private envRT: THREE.WebGLRenderTarget;
   private loader: GLTFLoader;
 
   private loadedGroups = new Map<LayerId, THREE.Group>();
@@ -83,7 +80,7 @@ export class AtlasViewer {
     depthWrite: false, side: THREE.DoubleSide
   });
   private qualityMode: 'auto' | 'high' | 'balanced' = 'auto';
-  private autoPixelRatio = 1.5;
+  private autoPixelRatio = 1.25;
 
   private highlightMat: THREE.MeshStandardMaterial;
   private ghostBoneMat: THREE.MeshStandardMaterial;
@@ -109,9 +106,11 @@ export class AtlasViewer {
   private targetControlsTarget = new THREE.Vector3(0, 0.88, 0);
   private animatingCamera = false;
 
-  private frameCount = 0;
-  private fpsClock = performance.now();
-  private currentFps = 60;
+  private lastProgress = new Map<LayerId, number>();
+  private hoverRaf = 0;
+  private handleHover: ((x: number, y: number) => void) | null = null;
+  private lastHoverX = -999;
+  private lastHoverY = -999;
 
   constructor(
     container: HTMLElement,
@@ -128,13 +127,16 @@ export class AtlasViewer {
       this.nodeMeta.set(node.nodeName, node);
     }
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      powerPreference: 'high-performance'
-    });
     const isMobile = container.clientWidth < 768;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    this.renderer = new THREE.WebGLRenderer({
+      // MSAA is very expensive on phone GPUs; pixel ratio does the smoothing there.
+      antialias: !isMobile,
+      alpha: false,
+      powerPreference: 'high-performance',
+      stencil: false
+    });
+    this.autoPixelRatio = isMobile ? 1.25 : 1.5;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.autoPixelRatio));
     this.renderer.setClearColor('#dfe6ee');
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -166,21 +168,14 @@ export class AtlasViewer {
       this.dirty = true;
     });
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.envRT = pmrem.fromScene(room, 0.04);
-    this.scene.environment = this.envRT.texture;
-    room.dispose();
-    pmrem.dispose();
-
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x64748b, 0.72);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x64748b, 1.05);
     this.scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfffaf0, 1.55);
+    const key = new THREE.DirectionalLight(0xfffaf0, 2.1);
     key.position.set(-1.8, 3.4, 2.8);
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xdbeafe, 1.15);
+    const rim = new THREE.DirectionalLight(0xdbeafe, 1.4);
     rim.position.set(2.1, 2.0, -2.5);
     this.scene.add(rim);
 
@@ -320,7 +315,25 @@ export class AtlasViewer {
         this.tooltipEl.hidden = true;
         return;
       }
-      const hit = this.pickAtClientPos(e.clientX, e.clientY);
+      // Hover raycast at most once per frame and only after real movement:
+      // raycasting 1,000+ meshes on every pointermove was a main lag source.
+      if (Math.abs(e.clientX - this.lastHoverX) < 4 && Math.abs(e.clientY - this.lastHoverY) < 4) return;
+      this.lastHoverX = e.clientX;
+      this.lastHoverY = e.clientY;
+      if (this.hoverRaf) return;
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      this.hoverRaf = requestAnimationFrame(() => {
+        this.hoverRaf = 0;
+        this.handleHover?.(clientX, clientY);
+      });
+    };
+
+    const onLeave = () => { this.tooltipEl.hidden = true; };
+    dom.addEventListener('pointerleave', onLeave);
+
+    this.handleHover = (clientX: number, clientY: number) => {
+      const hit = this.pickAtClientPos(clientX, clientY);
       if (!hit) {
         this.tooltipEl.hidden = true;
         dom.style.cursor = 'grab';
@@ -328,8 +341,8 @@ export class AtlasViewer {
       }
       dom.style.cursor = 'pointer';
       const rect = this.container.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
       this.tooltipEl.textContent = hit.label;
       this.tooltipEl.hidden = false;
       this.tooltipEl.style.left = `${Math.max(8, Math.min(x + 14, rect.width - 240))}px`;
@@ -394,13 +407,16 @@ export class AtlasViewer {
     }
 
     const candidates: THREE.Mesh[] = [];
+    const sphere = new THREE.Sphere();
     for (const [layerId, group] of this.loadedGroups.entries()) {
       if (!group.visible) continue;
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh && obj.visible) {
-          // Do not raycast ghost skeleton bones during isolate unless user explicitly picked bones
           if (layerId === 'bones' && obj.material === this.ghostBoneMat) return;
-          candidates.push(obj);
+          // Cheap sphere test first; triangle raycast only for the shortlist.
+          if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+          sphere.copy(obj.geometry.boundingSphere!).applyMatrix4(obj.matrixWorld);
+          if (this.raycaster.ray.intersectsSphere(sphere)) candidates.push(obj);
         }
       });
     }
@@ -435,10 +451,12 @@ export class AtlasViewer {
         const p = (async () => {
           try {
             const gltf = await this.loader.loadAsync(layerMeta.url, (ev) => {
-              this.callbacks.onProgress?.(
-                layerId,
-                ev.total > 0 ? Math.min(1, ev.loaded / ev.total) : null
-              );
+              if (ev.total <= 0) return;
+              const ratio = Math.min(1, ev.loaded / ev.total);
+              const step = Math.floor(ratio * 10);
+              if (this.lastProgress.get(layerId) === step) return;
+              this.lastProgress.set(layerId, step);
+              this.callbacks.onProgress?.(layerId, ratio);
             });
             if (this.disposed) return;
 
@@ -744,7 +762,7 @@ export class AtlasViewer {
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
     const isMobile = w < 768 || h < 600;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.qualityMode === 'balanced' ? 1 : this.qualityMode === 'high' ? 2 : isMobile ? 1.25 : 1.5));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
@@ -755,13 +773,14 @@ export class AtlasViewer {
     const tick = () => {
       if (this.disposed) return;
       this.animFrame = requestAnimationFrame(tick);
+      if (document.hidden) return;
 
       if (this.animatingCamera) {
         this.camera.position.lerp(this.targetCamPos, 0.14);
         this.controls.target.lerp(this.targetControlsTarget, 0.14);
         if (
-          this.camera.position.distanceTo(this.targetCamPos) < 0.005 &&
-          this.controls.target.distanceTo(this.targetControlsTarget) < 0.005
+          this.camera.position.distanceTo(this.targetCamPos) < 0.01 &&
+          this.controls.target.distanceTo(this.targetControlsTarget) < 0.01
         ) {
           this.camera.position.copy(this.targetCamPos);
           this.controls.target.copy(this.targetControlsTarget);
@@ -770,41 +789,15 @@ export class AtlasViewer {
         this.dirty = true;
       }
 
-      if (this.controls.autoRotate) {
-        this.dirty = true;
-      }
-      this.controls.update();
-
-      // Rotate joint pin halos toward camera
-      for (const pin of this.jointPinMeshes) {
-        pin.lookAt(this.camera.position);
-      }
-
+      if (this.controls.autoRotate) this.dirty = true;
+      // OrbitControls damping only needs update while something is moving.
       if (this.dirty) {
+        const before = this.camera.position.clone();
+        this.controls.update();
+        for (const pin of this.jointPinMeshes) pin.lookAt(this.camera.position);
         this.renderer.render(this.scene, this.camera);
-        this.dirty = false;
-      }
-
-      this.frameCount++;
-      const now = performance.now();
-      if (now - this.fpsClock >= 1000) {
-        this.currentFps = Math.round((this.frameCount * 1000) / (now - this.fpsClock));
-        this.frameCount = 0;
-        this.fpsClock = now;
-        if (this.qualityMode === 'auto') {
-          if (this.currentFps < 42 && this.autoPixelRatio > 1) {
-            this.autoPixelRatio = Math.max(1, this.autoPixelRatio - 0.25);
-            this.applyQuality('auto');
-          } else if (this.currentFps > 57 && this.autoPixelRatio < Math.min(window.devicePixelRatio || 1, 2)) {
-            this.autoPixelRatio = Math.min(Math.min(window.devicePixelRatio || 1, 2), this.autoPixelRatio + 0.25);
-            this.applyQuality('auto');
-          }
-        }
-        this.callbacks.onMetrics?.({
-          fps: this.currentFps,
-          loadedLayers: [...this.loadedGroups.keys()],
-          drawCalls: this.renderer.info.render.calls
-        });
+        // Keep rendering while damping momentum still moves the camera.
+        this.dirty = this.animatingCamera || this.controls.autoRotate || before.distanceToSquared(this.camera.position) > 1e-6;
       }
     };
     this.animFrame = requestAnimationFrame(tick);
@@ -822,7 +815,7 @@ export class AtlasViewer {
     this.qualityMode = quality;
     const dpr = window.devicePixelRatio || 1;
     const ratio =
-      quality === 'high' ? Math.min(dpr, 2) : quality === 'balanced' ? 1 : this.autoPixelRatio;
+      quality === 'high' ? Math.min(dpr, 2) : quality === 'balanced' ? 1 : Math.min(dpr, this.container.clientWidth < 768 ? 1.25 : 1.5);
     if (Math.abs(this.renderer.getPixelRatio() - ratio) > 0.01) {
       this.renderer.setPixelRatio(ratio);
       this.handleResize();
@@ -852,7 +845,6 @@ export class AtlasViewer {
     this.ghostBoneMat.dispose();
     this.originHighlightMat.dispose();
     this.insertionHighlightMat.dispose();
-    this.envRT.dispose();
 
     this.scene.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {

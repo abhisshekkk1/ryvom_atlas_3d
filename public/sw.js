@@ -1,9 +1,10 @@
-const CACHE_NAME = 'ryvom-atlas-v7-1';
+const CACHE_NAME = 'ryvom-atlas-v8-1';
 const CORE_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/favicon.svg',
+  '/logo-mark.svg',
   '/models/manifest.json'
 ];
 

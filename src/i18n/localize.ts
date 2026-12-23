@@ -1,4 +1,3 @@
-import hiDict from '../data/i18n/hi.json';
 import type { LangCode } from './strings';
 import type { RegionId } from '../types/anatomy';
 
@@ -13,7 +12,14 @@ interface HiBundle {
   exercises: Record<string, string>;
 }
 
-const hi = hiDict as HiBundle;
+const empty: HiBundle = { layers: {}, presets: {}, categories: {}, regions: {}, strength: {}, ui: {}, structures: {}, exercises: {} };
+let hi: HiBundle = empty;
+let hiPromise: Promise<void> | null = null;
+/** Hindi bundle (~36 KB) loads only when the user switches to Hindi. */
+export function loadHindi(): Promise<void> {
+  hiPromise ??= import('../data/i18n/hi.json').then((m) => { hi = m.default as HiBundle; });
+  return hiPromise;
+}
 
 export function getStructureTitle(id: string, fallbackName: string, lang: LangCode): string {
   if (lang === 'en') return fallbackName;

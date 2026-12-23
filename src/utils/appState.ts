@@ -22,22 +22,6 @@ export function writeStored(key: string, value: unknown): void {
   }
 }
 
-/**
- * Local-only analytics: aggregate counts in localStorage, mirrored to
- * window.dataLayer only if the host page already provides one.
- * No network calls, no personal data, no identifiers beyond content ids.
- */
-export function trackEvent(event: string, id?: string): void {
-  const counts = readStored<Record<string, number>>('analytics-counts', {});
-  const key = id ? `${event}:${id}` : event;
-  counts[key] = (counts[key] ?? 0) + 1;
-  writeStored('analytics-counts', counts);
-  const w = window as unknown as { dataLayer?: Array<Record<string, unknown>> };
-  if (Array.isArray(w.dataLayer)) {
-    w.dataLayer.push({ event: `ryvom_${event}`, content_id: id ?? null });
-  }
-}
-
 export function pushRecent(list: SavedItemRef[], item: SavedItemRef, cap = 8): SavedItemRef[] {
   return [item, ...list.filter((x) => !(x.kind === item.kind && x.id === item.id))].slice(0, cap);
 }
