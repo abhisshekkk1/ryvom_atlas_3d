@@ -3,6 +3,7 @@ import { ExternalLink, FlaskConical, X } from 'lucide-react';
 import { getHiUiString, getStrengthLabel, getStructureTitle } from '../i18n/localize';
 import type { LangCode } from '../i18n/strings';
 import type { EvidenceCardRecord, StructureRecord } from '../types/anatomy';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface Props {
   open: boolean;
@@ -24,6 +25,7 @@ export function EvidenceModal({
   onSelectStructureById
 }: Props) {
   const [topicFilter, setTopicFilter] = useState<string>('All');
+  const trapRef = useFocusTrap<HTMLDivElement>(open);
   const structureMap = useMemo(() => new Map(structures.map((s) => [s.id, s])), [structures]);
 
   const topics = useMemo(
@@ -45,7 +47,7 @@ export function EvidenceModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="evidence-title">
-      <div className="modal-card panel-glass">
+      <div className="modal-card panel-glass" ref={trapRef} tabIndex={-1}>
         <div className="modal-header">
           <div>
             <span className="eyebrow">PEER-REVIEWED TRAINING SCIENCE</span>

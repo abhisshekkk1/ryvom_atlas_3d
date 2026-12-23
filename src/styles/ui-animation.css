@@ -1,0 +1,260 @@
+/* Ryvom Atlas — UI animation layer
+   Drop this file at src/styles/ui-animation.css and import it in src/main.tsx
+   AFTER './styles/app.css':
+     import './styles/app.css';
+     import './styles/ui-animation.css';
+   No library needed. transform + opacity only, so the glass HUD stays
+   smooth over the Three.js canvas. */
+
+:root {
+  --motion-micro: 120ms;
+  --motion-small: 200ms;
+  --motion-panel: 320ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes atlas-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes atlas-slide-from-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes atlas-slide-from-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes atlas-sheet-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes atlas-drop-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes atlas-modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* camera-bar and toasts are centred with translateX(-50%); keep it. */
+@keyframes atlas-rise-centred {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes atlas-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes atlas-feedback-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- First paint: HUD settles in, canvas never waits ---------- */
+.brand-card,
+.top-controls {
+  animation: atlas-drop-in var(--motion-panel) var(--ease-enter) both;
+}
+
+.top-controls {
+  animation-delay: 60ms;
+}
+
+.camera-bar {
+  animation: atlas-rise-centred var(--motion-panel) var(--ease-enter) 120ms both;
+}
+
+/* ---------- Panels and drawers ---------- */
+.detail-drawer {
+  animation: atlas-slide-from-right var(--motion-panel) var(--ease-enter) both;
+}
+
+.layers-drawer {
+  animation: atlas-slide-from-left var(--motion-panel) var(--ease-enter) both;
+}
+
+/* Content staggers in after the shell. Safety text is never delayed. */
+.detail-drawer > *,
+.modal-body > * {
+  animation: atlas-rise var(--motion-small) var(--ease-enter) both;
+}
+
+.detail-drawer > *:nth-child(2),
+.modal-body > *:nth-child(2) { animation-delay: 40ms; }
+.detail-drawer > *:nth-child(3),
+.modal-body > *:nth-child(3) { animation-delay: 80ms; }
+.detail-drawer > *:nth-child(4),
+.modal-body > *:nth-child(4) { animation-delay: 120ms; }
+.detail-drawer > *:nth-child(5),
+.modal-body > *:nth-child(5) { animation-delay: 160ms; }
+.detail-drawer > *:nth-child(n + 6),
+.modal-body > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+.detail-drawer > .disclaimer-box,
+.modal-body > .disclaimer-box,
+.detail-drawer .strength-badge,
+.detail-drawer .status-pill {
+  animation: none;
+}
+
+/* ---------- Modals (Compare / Evidence / Credits / Quiz) ---------- */
+.modal-backdrop {
+  animation: atlas-fade-in var(--motion-small) var(--ease-enter) both;
+}
+
+.modal-card {
+  animation: atlas-modal-in var(--motion-panel) var(--ease-enter) both;
+}
+
+/* ---------- Search, tooltip, toasts, quiz HUD ---------- */
+.search-popover {
+  animation: atlas-drop-in var(--motion-small) var(--ease-enter) both;
+  transform-origin: top right;
+}
+
+.search-hit {
+  animation: atlas-rise var(--motion-small) var(--ease-enter) both;
+}
+
+.search-hit:nth-child(2) { animation-delay: 30ms; }
+.search-hit:nth-child(3) { animation-delay: 60ms; }
+.search-hit:nth-child(4) { animation-delay: 90ms; }
+.search-hit:nth-child(5) { animation-delay: 120ms; }
+.search-hit:nth-child(n + 6) { animation-delay: 150ms; }
+
+.viewer-tooltip {
+  animation: atlas-fade-in 150ms var(--ease-enter) both;
+}
+
+.loading-toast {
+  animation: atlas-rise-centred var(--motion-small) var(--ease-enter) both;
+}
+
+.quiz-tap-hud {
+  animation: atlas-slide-from-right var(--motion-panel) var(--ease-enter) both;
+}
+
+.quiz-feedback {
+  animation: atlas-rise 250ms var(--ease-enter) both;
+}
+
+/* Quiz answer feedback lives in the HUD only; anatomy colours keep
+   their meaning (origin red, insertion blue). */
+.quiz-option.is-correct,
+.quiz-option.is-wrong {
+  animation: atlas-feedback-pop 250ms var(--ease-move) both;
+}
+
+/* ---------- Controls: hover, active, press ---------- */
+.nav-pill,
+.icon-btn,
+.cam-btn,
+.preset-chip,
+.action-chip,
+.mode-tab,
+.layer-row,
+.search-hit,
+.quiz-option,
+.jump-btn,
+.mini-link-btn,
+.unhide-btn {
+  transition:
+    background-color var(--motion-micro) var(--ease-enter),
+    color var(--motion-micro) var(--ease-enter),
+    border-color var(--motion-micro) var(--ease-enter),
+    opacity var(--motion-micro) var(--ease-enter),
+    transform var(--motion-micro) var(--ease-enter);
+}
+
+.nav-pill:active,
+.icon-btn:active,
+.cam-btn:active,
+.preset-chip:active,
+.action-chip:active,
+.mode-tab:active,
+.jump-btn:active,
+.mini-link-btn:active,
+.unhide-btn:active {
+  transform: scale(0.97);
+}
+
+.layer-row input[type='checkbox'] {
+  transition: transform var(--motion-micro) var(--ease-enter);
+}
+
+.layer-row:active input[type='checkbox'] {
+  transform: scale(0.9);
+}
+
+.search-input-wrap {
+  transition: border-color var(--motion-micro) var(--ease-enter),
+    box-shadow var(--motion-micro) var(--ease-enter);
+}
+
+.search-input-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- Mobile: drawers become bottom sheets ---------- */
+@media (max-width: 767px) {
+  .detail-drawer,
+  .layers-drawer.is-open {
+    animation: atlas-sheet-up var(--motion-panel) var(--ease-enter) both;
+  }
+
+  .quiz-tap-hud {
+    animation: atlas-drop-in var(--motion-panel) var(--ease-enter) both;
+  }
+
+  .search-popover {
+    transform-origin: top center;
+  }
+}
+
+/* ---------- Reduced motion: fade only, nothing travels ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 100ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 100ms !important;
+  }
+
+  .detail-drawer,
+  .layers-drawer,
+  .modal-card,
+  .search-popover,
+  .quiz-tap-hud,
+  .brand-card,
+  .top-controls {
+    animation-name: atlas-fade-in !important;
+  }
+
+  .camera-bar,
+  .loading-toast {
+    animation: none !important;
+  }
+
+  .nav-pill:active,
+  .icon-btn:active,
+  .cam-btn:active,
+  .preset-chip:active,
+  .action-chip:active,
+  .mode-tab:active {
+    transform: none;
+  }
+}

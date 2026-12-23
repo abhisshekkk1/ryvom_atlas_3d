@@ -17,6 +17,10 @@ interface Props {
   onSetPreset: (preset: LayerToggleState) => void;
   onSetExplode: (val: number) => void;
   onUnhideAll: () => void;
+  quality: 'auto' | 'high' | 'balanced';
+  onSetQuality: (q: 'auto' | 'high' | 'balanced') => void;
+  xray: number;
+  onSetXray: (val: number) => void;
 }
 
 const LAYER_ITEMS: Array<{
@@ -48,7 +52,11 @@ export function LayersDrawer({
   onToggleLayer,
   onSetPreset,
   onSetExplode,
-  onUnhideAll
+  onUnhideAll,
+  quality,
+  onSetQuality,
+  xray,
+  onSetXray
 }: Props) {
   return (
     <aside
@@ -179,6 +187,39 @@ export function LayersDrawer({
           value={Math.round(explode * 100)}
           onChange={(e) => onSetExplode(Number(e.target.value) / 100)}
         />
+      </div>
+
+      <div className="explode-box">
+        <div className="explode-head">
+          <label htmlFor="xray-slider">Muscle X-Ray</label>
+          <span>{Math.round(xray * 100)}%</span>
+        </div>
+        <input
+          id="xray-slider"
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(xray * 100)}
+          onChange={(e) => onSetXray(Number(e.target.value) / 100)}
+          aria-label="Muscle transparency"
+        />
+      </div>
+
+      <div className="explode-box">
+        <div className="explode-head"><span>Render Quality</span></div>
+        <div className="quality-row" role="group" aria-label="Render quality">
+          {(['auto', 'high', 'balanced'] as const).map((q) => (
+            <button
+              key={q}
+              type="button"
+              className={`preset-chip ${quality === q ? 'is-selected' : ''}`}
+              onClick={() => onSetQuality(q)}
+              aria-pressed={quality === q}
+            >
+              {q === 'auto' ? 'Auto' : q === 'high' ? 'High' : 'Balanced'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {hiddenCount > 0 && (

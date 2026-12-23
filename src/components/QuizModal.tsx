@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
+import type React from 'react';
 import { Award, CheckCircle2, Crosshair, RotateCcw, Target, X, XCircle } from 'lucide-react';
 import { getHiUiString, getStructureTitle } from '../i18n/localize';
 import type { LangCode } from '../i18n/strings';
 import type { QuizQuestion, StructureRecord, UserMode } from '../types/anatomy';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export interface QuizTapResult {
   questionId: string;
@@ -53,6 +55,7 @@ export function QuizModal({
   onClose
 }: Props) {
   const [showHintLabel, setShowHintLabel] = useState(false);
+  const trapRef = useFocusTrap<HTMLElement>(open);
 
   const structureMap = useMemo(() => new Map(structures.map((s) => [s.id, s])), [structures]);
 
@@ -82,7 +85,7 @@ export function QuizModal({
     const isAnswered = Boolean(tapResult && tapResult.questionId === current.id);
 
     return (
-      <section className="quiz-tap-hud panel-glass" role="dialog" aria-label={getHiUiString('quizTitle', 'Anatomy Quiz', lang)}>
+      <section className="quiz-tap-hud panel-glass" role="dialog" ref={trapRef} tabIndex={-1} aria-label={getHiUiString('quizTitle', 'Anatomy Quiz', lang)}>
         <div className="quiz-hud-top">
           <div className="quiz-hud-badges">
             <span className="status-pill is-ai">
@@ -182,7 +185,7 @@ export function QuizModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
-      <div className="modal-card panel-glass">
+      <div className="modal-card panel-glass" ref={trapRef as React.Ref<HTMLDivElement>} tabIndex={-1}>
         <div className="modal-header">
           <div>
             <span className="eyebrow">ACTIVE RECALL · GENERAL, TRAINER &amp; MEDICAL</span>

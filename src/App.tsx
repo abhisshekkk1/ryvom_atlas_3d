@@ -1,29 +1,57 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeftRight,
+  Bookmark,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Dumbbell,
+  Keyboard,
   FlaskConical,
   HelpCircle,
+  History,
   Info,
   Languages,
   Layers,
+  Moon,
+  MousePointerClick,
+  Move3d,
   Pause,
   RotateCcw,
   RotateCw,
   Search,
+  Sun,
+  Tag,
+  X,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
 import { SceneCanvas } from './components/SceneCanvas';
 import { LayersDrawer } from './components/LayersDrawer';
 import { DetailPanel } from './components/DetailPanel';
-import { CreditsModal } from './components/CreditsModal';
-import { EvidenceModal } from './components/EvidenceModal';
-import { CompareModal } from './components/CompareModal';
-import { QuizModal, type QuizTapResult } from './components/QuizModal';
+import type { QuizTapResult } from './components/QuizModal';
+import type { PaletteItem } from './components/CommandPalette';
+
+// Heavy dialogs are code-split; deep links still open them via Suspense.
+const CreditsModal = lazy(() => import('./components/CreditsModal').then((m) => ({ default: m.CreditsModal })));
+const EvidenceModal = lazy(() => import('./components/EvidenceModal').then((m) => ({ default: m.EvidenceModal })));
+const CompareModal = lazy(() => import('./components/CompareModal').then((m) => ({ default: m.CompareModal })));
+const QuizModal = lazy(() => import('./components/QuizModal').then((m) => ({ default: m.QuizModal })));
+const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+const ExerciseFinder = lazy(() => import('./components/ExerciseFinder').then((m) => ({ default: m.ExerciseFinder })));
+const ShortcutsModal = lazy(() => import('./components/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal })));
 import { getHiUiString, getStructureTitle } from './i18n/localize';
 import { UI_STRINGS, type LangCode } from './i18n/strings';
 import { AtlasViewer } from './engine/AtlasViewer';
+import {
+  pushRecent,
+  readStored,
+  trackEvent,
+  writeStored,
+  type SavedItemRef
+} from './utils/appState';
 import {
   buildPatternIndex,
   DEFAULT_LAYERS,
@@ -65,14 +93,20 @@ function getInitialUrlConfig() {
     };
   }
   const params = new URLSearchParams(window.location.search);
+  const storedMode = readStored<UserMode>('mode', 'general');
   const rawMode = params.get('m');
   const mode: UserMode =
-    rawMode === 'trainer' || rawMode === 'medical' || rawMode === 'general' ? rawMode : 'general';
+    rawMode === 'trainer' || rawMode === 'medical' || rawMode === 'general'
+      ? rawMode
+      : storedMode === 'trainer' || storedMode === 'medical'
+        ? storedMode
+        : 'general';
+  const storedLang = readStored<LangCode>('lang', 'en');
   const rawLang = params.get('lang');
-  const lang: LangCode = rawLang === 'hi' ? 'hi' : 'en';
+  const lang: LangCode = rawLang === 'hi' ? 'hi' : rawLang === 'en' ? 'en' : storedLang === 'hi' ? 'hi' : 'en';
 
   const lParam = params.get('l');
-  let layers: LayerToggleState = DEFAULT_LAYERS;
+  let layers: LayerToggleState = { ...DEFAULT_LAYERS, ...readStored<Partial<LayerToggleState>>('layers', {}) };
   if (lParam !== null) {
     const active = new Set(lParam.split(',').filter(Boolean));
     layers = {
@@ -111,8 +145,36 @@ export function App() {
   const deepLinkAppliedRef = useRef(false);
 
   const [manifest, setManifest] = useState<ModelManifest | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const [manifestAttempt, setManifestAttempt] = useState(0);
+  const [loadError, setLoadError] = useState<{ message: string; layer?: LayerId } | null>(null);
   const [loadingLayers, setLoadingLayers] = useState<LayerId[]>([]);
+  const [loadProgress, setLoadProgress] = useState<Partial<Record<LayerId, number>>>({});
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    readStored<'light' | 'dark'>(
+      'theme',
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+    )
+  );
+  const [showPins, setShowPins] = useState(() => readStored<boolean>('showPins', true));
+  const [hintDismissed, setHintDismissed] = useState(() => readStored<boolean>('hint-dismissed', false));
+  const [bookmarks, setBookmarks] = useState<SavedItemRef[]>(() => readStored<SavedItemRef[]>('bookmarks', []));
+  const [recents, setRecents] = useState<SavedItemRef[]>(() => readStored<SavedItemRef[]>('recents', []));
+  const [tourIndex, setTourIndex] = useState<number | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [quality, setQuality] = useState<'auto' | 'high' | 'balanced'>(() =>
+    readStored<'auto' | 'high' | 'balanced'>('quality', 'auto')
+  );
+  const [xray, setXray] = useState(0);
+  const [visited, setVisited] = useState<string[]>(() => readStored<string[]>('visited', []));
+  const [quizBest, setQuizBest] = useState(() => readStored<number>('quiz-best', 0));
+  const [quizStreak, setQuizStreak] = useState(() => readStored<number>('quiz-streak', 0));
+  const [installEvent, setInstallEvent] = useState<Event | null>(null);
+  const [installDismissed, setInstallDismissed] = useState(() => readStored<boolean>('install-dismissed', false));
+  const quizRecordedRef = useRef(false);
 
   const [mode, setMode] = useState<UserMode>(initialConfig.mode);
   const [lang, setLang] = useState<LangCode>(initialConfig.lang);
@@ -170,15 +232,58 @@ export function App() {
         if (!r.ok) throw new Error('Could not load anatomy model manifest.');
         return r.json();
       })
-      .then((data: ModelManifest) => setManifest(data))
+      .then((data: ModelManifest) => {
+        setManifest(data);
+        setLoadError(null);
+      })
       .catch((err) => {
-        if (err.name !== 'AbortError') setLoadError(err.message);
+        if (err.name !== 'AbortError') setLoadError({ message: err.message });
       });
     return () => abort.abort();
+  }, [manifestAttempt]);
+
+  // Persist preferences (URL params still win on first load).
+  useEffect(() => writeStored('mode', mode), [mode]);
+  useEffect(() => writeStored('lang', lang), [lang]);
+  useEffect(() => writeStored('layers', layers), [layers]);
+  useEffect(() => writeStored('theme', theme), [theme]);
+  useEffect(() => writeStored('showPins', showPins), [showPins]);
+  useEffect(() => writeStored('bookmarks', bookmarks), [bookmarks]);
+  useEffect(() => writeStored('recents', recents), [recents]);
+  useEffect(() => writeStored('quality', quality), [quality]);
+  useEffect(() => writeStored('visited', visited), [visited]);
+  useEffect(() => {
+    const onInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallEvent(e);
+    };
+    window.addEventListener('beforeinstallprompt', onInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onInstall);
   }, []);
+  useEffect(() => {
+    if (!quizCompleted || quizRecordedRef.current) return;
+    quizRecordedRef.current = true;
+    setQuizBest((best) => {
+      const next = Math.max(best, quizScore);
+      writeStored('quiz-best', next);
+      return next;
+    });
+    setQuizStreak((streak) => {
+      const passed = quizAnsweredCount > 0 && quizScore / quizAnsweredCount >= 0.6;
+      const next = passed ? streak + 1 : 0;
+      writeStored('quiz-streak', next);
+      return next;
+    });
+  }, [quizAnsweredCount, quizCompleted, quizScore]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const selectStructureRecord = useCallback(
     (structure: StructureRecord, clickedNodeName?: string) => {
+      trackEvent('structure_open', structure.id);
+      setRecents((prev) => pushRecent(prev, { kind: 'structure', id: structure.id }));
+      setVisited((prev) => (prev.includes(structure.id) ? prev : [...prev, structure.id]));
       setSelection({ kind: 'structure', structure, clickedNodeName });
       setLayers((prev) => {
         if (structure.layer === 'joints-ligaments') {
@@ -199,6 +304,9 @@ export function App() {
   );
 
   const selectJointRecord = useCallback((joint: JointRecord, clickedNodeName?: string) => {
+    trackEvent('joint_open', joint.id);
+    setRecents((prev) => pushRecent(prev, { kind: 'joint', id: joint.id }));
+    setVisited((prev) => (prev.includes(joint.id) ? prev : [...prev, joint.id]));
     setSelection({ kind: 'joint', joint, clickedNodeName });
     setSearchOpen(false);
     setLayersOpen(false);
@@ -369,7 +477,13 @@ export function App() {
         target instanceof HTMLInputElement ||
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLSelectElement;
-      if (e.key === '/' && !inInput) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      } else if (e.key === '?' && !inInput) {
+        e.preventDefault();
+        setShortcutsOpen(true);
+      } else if (e.key === '/' && !inInput) {
         e.preventDefault();
         setSearchOpen(true);
         requestAnimationFrame(() => searchInputRef.current?.focus());
@@ -382,6 +496,10 @@ export function App() {
         setQuizOpen(false);
         setQuizHighlightId(null);
         setLayersOpen(false);
+        setPaletteOpen(false);
+        setFinderOpen(false);
+        setShortcutsOpen(false);
+        setTourIndex(null);
       } else if (!inInput && e.key.toLowerCase() === 'r') {
         handleReset();
       } else if (!inInput && e.key === 'ArrowLeft') {
@@ -398,6 +516,100 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [handleReset]);
 
+  const selectionRef: SavedItemRef | null =
+    selection?.kind === 'structure'
+      ? { kind: 'structure', id: selection.structure.id }
+      : selection?.kind === 'joint'
+        ? { kind: 'joint', id: selection.joint.id }
+        : null;
+  const isBookmarked = Boolean(
+    selectionRef && bookmarks.some((b) => b.kind === selectionRef.kind && b.id === selectionRef.id)
+  );
+
+  const handleToggleBookmark = useCallback(() => {
+    if (!selectionRef) return;
+    setBookmarks((prev) =>
+      prev.some((b) => b.kind === selectionRef.kind && b.id === selectionRef.id)
+        ? prev.filter((b) => !(b.kind === selectionRef.kind && b.id === selectionRef.id))
+        : [selectionRef, ...prev].slice(0, 24)
+    );
+  }, [selection]);
+
+  const handleReportError = useCallback(() => {
+    const name =
+      selection?.kind === 'structure'
+        ? `${selection.structure.name} (${selection.structure.id})`
+        : selection?.kind === 'joint'
+          ? `${selection.joint.name} (${selection.joint.id})`
+          : selection?.kind === 'raw-mesh'
+            ? selection.node.nodeName
+            : 'General feedback';
+    const title = encodeURIComponent(`Content report: ${name}`);
+    const body = encodeURIComponent(
+      [
+        `Structure: ${name}`,
+        `Mode: ${mode}`,
+        `Language: ${lang}`,
+        `Page: ${window.location.href}`,
+        '',
+        'What looks wrong?',
+        '',
+        'Suggested correction / source:'
+      ].join('\n')
+    );
+    window.open(
+      `https://github.com/abhisshekk1/ryvom_atlas_3d/issues/new?title=${title}&body=${body}`,
+      '_blank',
+      'noopener'
+    );
+  }, [lang, mode, selection]);
+
+  const handleScreenshot = useCallback(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    const a = document.createElement('a');
+    a.href = viewer.captureScreenshot();
+    a.download = `ryvom-atlas-${selectionRef?.id ?? 'view'}.png`;
+    a.click();
+    trackEvent('screenshot', selectionRef?.id);
+  }, [selection]);
+
+  const startTour = useCallback(() => {
+    setTourIndex(0);
+    if (joints[0]) selectJointRecord(joints[0]);
+  }, [joints, selectJointRecord]);
+
+  const tourStep = useCallback(
+    (dir: 1 | -1) => {
+      setTourIndex((cur) => {
+        if (cur === null) return cur;
+        const next = Math.min(joints.length - 1, Math.max(0, cur + dir));
+        if (joints[next]) selectJointRecord(joints[next]);
+        return next;
+      });
+    },
+    [joints, selectJointRecord]
+  );
+
+  const savedTitle = useCallback(
+    (item: SavedItemRef): string => {
+      const rec =
+        item.kind === 'structure'
+          ? allStructures.find((x) => x.id === item.id)
+          : joints.find((x) => x.id === item.id);
+      return rec ? getStructureTitle(rec.id, rec.name, lang) : item.id;
+    },
+    [allStructures, joints, lang]
+  );
+
+  const openSaved = useCallback(
+    (item: SavedItemRef) => {
+      if (item.kind === 'structure') handleSelectStructureId(item.id);
+      else handleSelectJointId(item.id);
+    },
+    [handleSelectJointId, handleSelectStructureId]
+  );
+
   const searchHits = useMemo(
     () => searchAtlas(query, allStructures, joints, manifest, 36),
     [allStructures, joints, manifest, query]
@@ -405,8 +617,65 @@ export function App() {
 
   const t = UI_STRINGS[lang];
 
+  const paletteItems: PaletteItem[] = useMemo(
+    () => [
+      ...allStructures.map((st) => ({
+        id: st.id,
+        title: getStructureTitle(st.id, st.name, lang),
+        subtitle: `${st.category} · ${st.region}`,
+        kind: 'Structure' as const,
+        run: () => handleSelectStructureId(st.id)
+      })),
+      ...joints.map((j) => ({
+        id: j.id,
+        title: getStructureTitle(j.id, j.name, lang),
+        subtitle: `${j.jointType} joint`,
+        kind: 'Joint' as const,
+        run: () => handleSelectJointId(j.id)
+      })),
+      ...exercises.map((ex) => ({
+        id: ex.id,
+        title: ex.name,
+        subtitle: `${ex.pattern} · ${ex.equipment}`,
+        kind: 'Exercise' as const,
+        run: () => {
+          trackEvent('exercise_open', ex.id);
+          if (ex.primaryMuscleIds[0]) handleSelectStructureId(ex.primaryMuscleIds[0]);
+        }
+      })),
+      { id: 'act-tour', title: 'Start joint tour', subtitle: 'Guided tour of 7 joints', kind: 'Action' as const, run: startTour },
+      { id: 'act-finder', title: 'Exercise finder', subtitle: 'Filter 39 exercises', kind: 'Action' as const, run: () => setFinderOpen(true) },
+      { id: 'act-quiz', title: 'Open quiz', subtitle: 'Anatomy quiz', kind: 'Action' as const, run: () => setQuizOpen(true) },
+      { id: 'act-theme', title: 'Toggle dark mode', subtitle: 'Light / dark theme', kind: 'Action' as const, run: () => setTheme((th) => (th === 'light' ? 'dark' : 'light')) },
+      { id: 'act-shot', title: 'Save screenshot', subtitle: 'Download PNG of current view', kind: 'Action' as const, run: handleScreenshot },
+      { id: 'act-shortcuts', title: 'Keyboard shortcuts', subtitle: 'All shortcuts', kind: 'Action' as const, run: () => setShortcutsOpen(true) }
+    ],
+    [allStructures, exercises, handleScreenshot, handleSelectJointId, handleSelectStructureId, joints, lang, startTour]
+  );
+
+  const totalLearnable = allStructures.length + joints.length;
+  const visitedCount = visited.filter(
+    (id) => allStructures.some((x) => x.id === id) || joints.some((x) => x.id === id)
+  ).length;
+  const achievements: string[] = [
+    ...(visitedCount >= 1 ? ['First structure'] : []),
+    ...(visitedCount >= 10 ? ['Explorer · 10'] : []),
+    ...(visitedCount >= 50 ? ['Anatomist · 50'] : []),
+    ...(bookmarks.length >= 5 ? ['Collector · 5 bookmarks'] : []),
+    ...(quizBest >= 5 ? ['Quiz sharp · best 5+'] : []),
+    ...(quizStreak >= 3 ? ['On fire · 3 quiz streak'] : [])
+  ];
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-theme={theme} data-mode={mode}>
+      <a className="skip-link" href="#atlas-search">Skip to search</a>
+      <div className="sr-only" role="status" aria-live="polite">
+        {selection?.kind === 'structure'
+          ? `Selected ${selection.structure.name}`
+          : selection?.kind === 'joint'
+            ? `Selected ${selection.joint.name}`
+            : ''}
+      </div>
       {manifest && (
         <SceneCanvas
           manifest={manifest}
@@ -425,12 +694,24 @@ export function App() {
             view,
             resetCounter,
             focusCounter,
-            inspectorOpen: Boolean(selection)
+            inspectorOpen: Boolean(selection),
+            showPins,
+            theme,
+            quality,
+            xray
           }}
           onSelectMesh={handleSelectMesh}
           onSelectJoint={handleSelectJointId}
           onLoadingChange={setLoadingLayers}
-          onError={setLoadError}
+          onProgress={(layer, ratio) =>
+            setLoadProgress((prev) => {
+              const next = { ...prev };
+              if (ratio === null) delete next[layer];
+              else next[layer] = ratio;
+              return next;
+            })
+          }
+          onError={(message, layer) => setLoadError({ message, layer })}
         />
       )}
 
@@ -467,7 +748,7 @@ export function App() {
             }}
             aria-label="Search anatomy"
           >
-            <Search size={17} />
+            <Search size={17} id="atlas-search" />
             <span>Search</span>
             <kbd>/</kbd>
           </button>
@@ -489,6 +770,7 @@ export function App() {
             type="button"
             className={`nav-pill ${compareOpen ? 'is-active' : ''}`}
             onClick={() => {
+              trackEvent('compare_open');
               setCompareOpen(true);
               setSearchOpen(false);
               setLayersOpen(false);
@@ -523,6 +805,37 @@ export function App() {
             <span>{lang === 'en' ? 'EN / हिं' : 'हिं / EN'}</span>
           </button>
 
+          <button type="button" className="nav-pill" onClick={() => setFinderOpen(true)} aria-label="Exercise finder">
+            <Dumbbell size={17} />
+            <span>Exercises</span>
+          </button>
+
+          <button type="button" className="nav-pill" onClick={() => setPaletteOpen(true)} aria-label="Command palette">
+            <Keyboard size={17} />
+            <span>Ctrl K</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-pill ${tourIndex !== null ? 'is-active' : ''}`}
+            onClick={() => (tourIndex === null ? startTour() : setTourIndex(null))}
+            aria-label="Guided joint tour"
+          >
+            <Compass size={17} />
+            <span>Tour</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-pill"
+            onClick={() => setTheme((th) => (th === 'light' ? 'dark' : 'light'))}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            aria-pressed={theme === 'dark'}
+          >
+            {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+            <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+          </button>
+
           <button
             type="button"
             className="nav-pill"
@@ -551,6 +864,10 @@ export function App() {
           onSetPreset={(preset) => setLayers(preset)}
           onSetExplode={setExplode}
           onUnhideAll={() => setHiddenNodes([])}
+          quality={quality}
+          onSetQuality={setQuality}
+          xray={xray}
+          onSetXray={setXray}
         />
       )}
 
@@ -568,6 +885,42 @@ export function App() {
               aria-label={t.searchPlaceholder}
             />
           </div>
+          {query.trim() === '' && (
+            <div className="progress-card">
+              <strong>Learning progress:</strong> {visitedCount} / {totalLearnable} structures explored
+              <span className="progress-bar"><span style={{ width: `${Math.min(100, (visitedCount / Math.max(1, totalLearnable)) * 100)}%` }} /></span>
+              Quiz best {quizBest} · streak {quizStreak} · bookmarks {bookmarks.length}
+              {achievements.length > 0 && (
+                <span className="achievements">{achievements.map((a) => <span key={a}>{a}</span>)}</span>
+              )}
+            </div>
+          )}
+          {query.trim() === '' && (bookmarks.length > 0 || recents.length > 0) && (
+            <div className="saved-lists">
+              {bookmarks.length > 0 && (
+                <>
+                  <div className="saved-head"><Bookmark size={13} /> Bookmarks</div>
+                  {bookmarks.slice(0, 6).map((item) => (
+                    <button key={`b-${item.kind}-${item.id}`} type="button" className="search-hit" onClick={() => openSaved(item)}>
+                      <strong>{savedTitle(item)}</strong>
+                      <span>{item.kind === 'joint' ? 'Joint' : 'Structure'} · bookmarked</span>
+                    </button>
+                  ))}
+                </>
+              )}
+              {recents.length > 0 && (
+                <>
+                  <div className="saved-head"><History size={13} /> Recent</div>
+                  {recents.slice(0, 6).map((item) => (
+                    <button key={`r-${item.kind}-${item.id}`} type="button" className="search-hit" onClick={() => openSaved(item)}>
+                      <strong>{savedTitle(item)}</strong>
+                      <span>{item.kind === 'joint' ? 'Joint' : 'Structure'} · recent</span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
           <div className="search-results">
             {searchHits.length === 0 ? (
               <div className="search-hit">
@@ -604,7 +957,7 @@ export function App() {
       )}
 
       <DetailPanel
-        selection={quizOpen && currentQuizQuestion?.kind === 'tap-3d' ? null : selection}
+        selection={tourIndex !== null || (quizOpen && currentQuizQuestion?.kind === 'tap-3d') ? null : selection}
         mode={mode}
         lang={lang}
         isolate={isolate}
@@ -637,6 +990,7 @@ export function App() {
           setEvidenceOpen(true);
         }}
         onOpenComparePair={(eid) => {
+          trackEvent('exercise_open', eid);
           const second =
             exercises.find((e) => e.id !== eid && e.primaryMuscleIds[0] === exercises.find((x) => x.id === eid)?.primaryMuscleIds[0])?.id ??
             'dumbbell-chest-fly';
@@ -644,6 +998,9 @@ export function App() {
           setCompareOpen(true);
         }}
         onCopyShareLink={handleCopyShareLink}
+        bookmarked={isBookmarked}
+        onToggleBookmark={handleToggleBookmark}
+        onReportError={handleReportError}
       />
 
       <div className="camera-bar panel-glass" role="toolbar" aria-label="Camera controls">
@@ -692,6 +1049,18 @@ export function App() {
         >
           {autoRotate ? <Pause size={16} /> : <RotateCw size={16} />}
         </button>
+        <button
+          type="button"
+          className={`cam-btn ${showPins ? 'is-active' : ''}`}
+          onClick={() => setShowPins((v) => !v)}
+          aria-label={showPins ? 'Hide joint labels' : 'Show joint labels'}
+          aria-pressed={showPins}
+        >
+          <Tag size={16} />
+        </button>
+        <button type="button" className="cam-btn" onClick={handleScreenshot} aria-label="Save screenshot PNG">
+          <Camera size={16} />
+        </button>
         <button type="button" className="cam-btn" onClick={handleReset} aria-label={t.reset}>
           <RotateCcw size={16} />
           <span className="desktop-only">{t.reset}</span>
@@ -699,9 +1068,36 @@ export function App() {
       </div>
 
       {loadingLayers.length > 0 && (
-        <div className="loading-toast panel-glass" role="status">
+        <div className="loading-toast panel-glass" role="status" aria-live="polite">
           <Activity size={15} />
-          <span>Loading layer: {loadingLayers.join(', ')}…</span>
+          <span>
+            Loading{' '}
+            {loadingLayers
+              .map((l) =>
+                loadProgress[l] !== undefined ? `${l} ${Math.round(loadProgress[l]! * 100)}%` : l
+              )
+              .join(', ')}
+            …
+          </span>
+          <span className="load-bar" aria-hidden="true">
+            <span
+              style={{
+                width: `${Math.round(
+                  (loadingLayers.reduce((sum, l) => sum + (loadProgress[l] ?? 0.15), 0) /
+                    Math.max(1, loadingLayers.length)) *
+                    100
+                )}%`
+              }}
+            />
+          </span>
+        </div>
+      )}
+
+      {!manifest && !loadError && (
+        <div className="loading-toast panel-glass" role="status" aria-live="polite">
+          <Activity size={15} />
+          <span>Loading anatomy atlas…</span>
+          <span className="load-bar" aria-hidden="true"><span style={{ width: '35%' }} /></span>
         </div>
       )}
 
@@ -712,11 +1108,100 @@ export function App() {
       )}
 
       {loadError && (
-        <div className="loading-toast panel-glass" role="alert">
-          <span>{loadError}</span>
+        <div className="loading-toast error-toast panel-glass" role="alert">
+          <span>{loadError.message}</span>
+          <button
+            type="button"
+            className="toast-action"
+            onClick={() => {
+              const layer = loadError.layer;
+              setLoadError(null);
+              if (layer && viewerRef.current) viewerRef.current.retryLayers([layer]);
+              else if (!manifest) setManifestAttempt((c) => c + 1);
+              else if (layer) setLayers((prev) => ({ ...prev }));
+            }}
+          >
+            Retry
+          </button>
+          <button type="button" className="toast-action" onClick={() => setLoadError(null)} aria-label="Dismiss error">
+            <X size={14} />
+          </button>
         </div>
       )}
 
+      {!hintDismissed && manifest && (
+        <div className="first-hint panel-glass" role="note">
+          <Move3d size={17} />
+          <span>
+            <strong>Drag to rotate</strong>, pinch or scroll to zoom,{' '}
+            <MousePointerClick size={13} /> tap a muscle or joint pin to inspect it.
+          </span>
+          <button
+            type="button"
+            className="toast-action"
+            onClick={() => {
+              setHintDismissed(true);
+              writeStored('hint-dismissed', true);
+            }}
+          >
+            Got it
+          </button>
+        </div>
+      )}
+
+      {installEvent && !installDismissed && (
+        <div className="first-hint install-hint panel-glass" role="note">
+          <span><strong>Install Ryvom Atlas</strong> for full-screen, offline-ready study.</span>
+          <button
+            type="button"
+            className="toast-action"
+            onClick={() => {
+              const ev = installEvent as unknown as { prompt: () => Promise<void> };
+              void ev.prompt();
+              setInstallEvent(null);
+            }}
+          >
+            Install
+          </button>
+          <button
+            type="button"
+            className="toast-action"
+            onClick={() => {
+              setInstallDismissed(true);
+              writeStored('install-dismissed', true);
+            }}
+          >
+            Later
+          </button>
+        </div>
+      )}
+
+      {tourIndex !== null && joints[tourIndex] && (
+        <div className="tour-card panel-glass" role="dialog" aria-label="Guided joint tour">
+          <div className="tour-head">
+            <span className="eyebrow">JOINT TOUR · {tourIndex + 1} / {joints.length}</span>
+            <button type="button" className="icon-btn" onClick={() => setTourIndex(null)} aria-label="Exit tour">
+              <X size={16} />
+            </button>
+          </div>
+          <h2>{getStructureTitle(joints[tourIndex].id, joints[tourIndex].name, lang)}</h2>
+          <p>{joints[tourIndex].generalSummary}</p>
+          <div className="tour-actions">
+            <button type="button" className="action-chip" onClick={() => tourStep(-1)} disabled={tourIndex === 0}>
+              <ChevronLeft size={15} /> Prev
+            </button>
+            <button
+              type="button"
+              className="action-chip is-active"
+              onClick={() => (tourIndex + 1 >= joints.length ? setTourIndex(null) : tourStep(1))}
+            >
+              {tourIndex + 1 >= joints.length ? 'Finish' : 'Next'} <ChevronRight size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Suspense fallback={null}>
       <CreditsModal
         open={creditsOpen}
         manifest={manifest}
@@ -789,6 +1274,7 @@ export function App() {
           }
         }}
         onRestart={() => {
+          quizRecordedRef.current = false;
           setQuizIndex(0);
           setQuizScore(0);
           setQuizAnsweredCount(0);
@@ -822,6 +1308,22 @@ export function App() {
           setQuizHighlightId(null);
         }}
       />
+
+      <CommandPalette open={paletteOpen} items={paletteItems} onClose={() => setPaletteOpen(false)} />
+      <ExerciseFinder
+        open={finderOpen}
+        lang={lang}
+        exercises={exercises}
+        structures={allStructures}
+        onClose={() => setFinderOpen(false)}
+        onPickExercise={(ex) => {
+          trackEvent('exercise_open', ex.id);
+          setFinderOpen(false);
+          if (ex.primaryMuscleIds[0]) handleSelectStructureId(ex.primaryMuscleIds[0]);
+        }}
+      />
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      </Suspense>
     </div>
   );
 }

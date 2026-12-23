@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="0.55" stop-color="#0c4a6e"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="980" cy="120" r="260" fill="#38bdf8" opacity="0.14"/>
+  <circle cx="1080" cy="540" r="200" fill="#2dd4bf" opacity="0.12"/>
+  <g transform="translate(880 70)" opacity="0.95">
+    <circle cx="90" cy="42" r="34" fill="#e2e8f0"/>
+    <path d="M48 92 Q90 76 132 92 L142 220 Q138 272 120 292 L114 452 L96 452 L90 318 L84 452 L66 452 L60 292 Q42 272 38 220 Z" fill="#f1f5f9"/>
+    <ellipse cx="66" cy="150" rx="24" ry="40" fill="#f43f5e"/>
+    <ellipse cx="114" cy="150" rx="24" ry="40" fill="#f43f5e"/>
+    <ellipse cx="90" cy="228" rx="28" ry="34" fill="#fb7185"/>
+    <path d="M44 104 Q14 180 24 258" stroke="#e2e8f0" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M136 104 Q166 180 156 258" stroke="#e2e8f0" stroke-width="20" fill="none" stroke-linecap="round"/>
+  </g>
+  <text x="80" y="190" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="6" fill="#7dd3fc">RYVOM ATLAS</text>
+  <text x="80" y="275" font-family="Inter, Arial, sans-serif" font-size="72" font-weight="800" fill="#ffffff">Interactive 3D</text>
+  <text x="80" y="355" font-family="Inter, Arial, sans-serif" font-size="72" font-weight="800" fill="#ffffff">Anatomy &amp; Training</text>
+  <text x="80" y="425" font-family="Inter, Arial, sans-serif" font-size="30" fill="#cbd5e1">1,373 structures · General / Trainer / Medical</text>
+  <text x="80" y="475" font-family="Inter, Arial, sans-serif" font-size="30" fill="#cbd5e1">Evidence cards · Quiz · EN / हिं</text>
+  <rect x="80" y="520" width="300" height="52" rx="26" fill="#0284c7"/>
+  <text x="230" y="555" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff">atlas.ryvom.in</text>
+</svg>

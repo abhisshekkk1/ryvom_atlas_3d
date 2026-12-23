@@ -3,6 +3,12 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   BookOpen,
+  Bookmark,
+  BookmarkCheck,
+  Bug,
+  ChevronDown,
+  ChevronUp,
+  Printer,
   Check,
   ChevronRight,
   Crosshair,
@@ -53,6 +59,9 @@ interface Props {
   onOpenEvidenceId: (id: string) => void;
   onOpenComparePair?: (firstExerciseId: string) => void;
   onCopyShareLink: () => void;
+  bookmarked: boolean;
+  onToggleBookmark: () => void;
+  onReportError: () => void;
 }
 
 export function DetailPanel({
@@ -75,9 +84,13 @@ export function DetailPanel({
   onSelectJointById,
   onOpenEvidenceId,
   onOpenComparePair,
-  onCopyShareLink
+  onCopyShareLink,
+  bookmarked,
+  onToggleBookmark,
+  onReportError
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   if (!selection) return null;
 
   const t = UI_STRINGS[lang];
@@ -102,7 +115,21 @@ export function DetailPanel({
   };
 
   return (
-    <section className={`detail-drawer panel-glass ${isolate ? 'is-isolated' : ''}`} aria-label="Structure details">
+    <section
+      className={`detail-drawer panel-glass ${isolate ? 'is-isolated' : ''} ${expanded ? 'is-expanded' : ''}`}
+      aria-label="Structure details"
+    >
+      <button
+        type="button"
+        className="sheet-handle"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        aria-label={expanded ? 'Collapse panel' : 'Expand panel to full height'}
+      >
+        <span className="sheet-grip" />
+        {expanded ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+        <span>{expanded ? 'Collapse' : 'Expand'}</span>
+      </button>
       <div className="detail-top">
         <div className="detail-title-group">
           <div className="eyebrow">
@@ -141,6 +168,34 @@ export function DetailPanel({
             aria-label={t.copyLink}
           >
             {copied ? <Check size={17} /> : <Link2 size={17} />}
+          </button>
+          <button
+            type="button"
+            className={`icon-btn ${bookmarked ? 'is-bookmarked' : ''}`}
+            onClick={onToggleBookmark}
+            title={bookmarked ? 'Remove bookmark' : 'Bookmark'}
+            aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this structure'}
+            aria-pressed={bookmarked}
+          >
+            {bookmarked ? <BookmarkCheck size={17} /> : <Bookmark size={17} />}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => window.print()}
+            title="Print one-page notes"
+            aria-label="Print one-page notes"
+          >
+            <Printer size={17} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onReportError}
+            title="Report an error"
+            aria-label="Report an error in this content"
+          >
+            <Bug size={17} />
           </button>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close panel">
             <X size={18} />
@@ -197,7 +252,7 @@ export function DetailPanel({
                 type="button"
                 role="tab"
                 aria-selected={mode === m}
-                className={`mode-tab ${mode === m ? 'is-active' : ''}`}
+                className={`mode-tab mode-${m} ${mode === m ? 'is-active' : ''}`}
                 onClick={() => onSetMode(m)}
               >
                 {m === 'general' ? t.modeGeneral : m === 'trainer' ? t.modeTrainer : t.modeMedical}

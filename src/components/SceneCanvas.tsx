@@ -10,7 +10,8 @@ interface Props {
   onSelectMesh: (nodeName: string) => void;
   onSelectJoint: (jointId: string) => void;
   onLoadingChange: (layers: LayerId[]) => void;
-  onError: (message: string) => void;
+  onProgress?: (layer: LayerId, ratio: number | null) => void;
+  onError: (message: string, layer?: LayerId) => void;
   onMetrics?: (metrics: { fps: number; loadedLayers: LayerId[]; drawCalls: number }) => void;
 }
 
@@ -22,12 +23,13 @@ export function SceneCanvas({
   onSelectMesh,
   onSelectJoint,
   onLoadingChange,
+  onProgress,
   onError,
   onMetrics
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const callbacksRef = useRef({ onSelectMesh, onSelectJoint, onLoadingChange, onError, onMetrics });
-  callbacksRef.current = { onSelectMesh, onSelectJoint, onLoadingChange, onError, onMetrics };
+  const callbacksRef = useRef({ onSelectMesh, onSelectJoint, onLoadingChange, onProgress, onError, onMetrics });
+  callbacksRef.current = { onSelectMesh, onSelectJoint, onLoadingChange, onProgress, onError, onMetrics };
 
   useEffect(() => {
     const el = hostRef.current;
@@ -37,7 +39,8 @@ export function SceneCanvas({
       onSelectMesh: (n) => callbacksRef.current.onSelectMesh(n),
       onSelectJoint: (j) => callbacksRef.current.onSelectJoint(j),
       onLoadingChange: (l) => callbacksRef.current.onLoadingChange(l),
-      onError: (m) => callbacksRef.current.onError(m),
+      onProgress: (l, r) => callbacksRef.current.onProgress?.(l, r),
+      onError: (m, l) => callbacksRef.current.onError(m, l),
       onMetrics: (mt) => callbacksRef.current.onMetrics?.(mt)
     });
     viewerRef.current = viewer;

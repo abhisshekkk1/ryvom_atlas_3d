@@ -8,6 +8,7 @@ import type {
   JointRecord,
   StructureRecord
 } from '../types/anatomy';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface Props {
   open: boolean;
@@ -47,6 +48,7 @@ export function CompareModal({
 }: Props) {
   const [exAId, setExAId] = useState(initialPair?.[0] ?? 'barbell-bench-press');
   const [exBId, setExBId] = useState(initialPair?.[1] ?? 'dumbbell-chest-fly');
+  const trapRef = useFocusTrap<HTMLDivElement>(open);
 
   useEffect(() => {
     if (initialPair?.[0] && initialPair?.[1]) {
@@ -183,7 +185,7 @@ export function CompareModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="compare-title">
-      <div className="modal-card modal-wide panel-glass">
+      <div className="modal-card modal-wide panel-glass" ref={trapRef} tabIndex={-1}>
         <div className="modal-header">
           <div>
             <span className="eyebrow">SIDE-BY-SIDE BIOMECHANICS &amp; PROGRAMMING</span>

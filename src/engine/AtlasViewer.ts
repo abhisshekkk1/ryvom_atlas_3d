@@ -22,7 +22,8 @@ export interface ViewerCallbacks {
   onSelectMesh: (nodeName: string) => void;
   onSelectJoint: (jointId: string) => void;
   onLoadingChange: (loadingLayers: LayerId[]) => void;
-  onError: (msg: string) => void;
+  onProgress?: (layer: LayerId, ratio: number | null) => void;
+  onError: (msg: string, layer?: LayerId) => void;
   onMetrics?: (metrics: { fps: number; loadedLayers: LayerId[]; drawCalls: number }) => void;
 }
 
@@ -40,6 +41,10 @@ export interface ViewerStateInput {
   resetCounter: number;
   focusCounter: number;
   inspectorOpen: boolean;
+  showPins: boolean;
+  theme: 'light' | 'dark';
+  quality: 'auto' | 'high' | 'balanced';
+  xray: number;
 }
 
 interface MeshMeta {
@@ -71,6 +76,14 @@ export class AtlasViewer {
   private meshRegistry = new Map<string, THREE.Mesh[]>();
   private jointPinsGroup = new THREE.Group();
   private jointPinMeshes: THREE.Mesh[] = [];
+  private stageMat: THREE.MeshStandardMaterial | null = null;
+  private ringMat: THREE.MeshBasicMaterial | null = null;
+  private xrayMat = new THREE.MeshStandardMaterial({
+    color: 0xfca5a5, roughness: 0.5, transparent: true, opacity: 0.35,
+    depthWrite: false, side: THREE.DoubleSide
+  });
+  private qualityMode: 'auto' | 'high' | 'balanced' = 'auto';
+  private autoPixelRatio = 1.5;
 
   private highlightMat: THREE.MeshStandardMaterial;
   private ghostBoneMat: THREE.MeshStandardMaterial;
@@ -172,17 +185,13 @@ export class AtlasViewer {
     this.scene.add(rim);
 
     // Subtle studio pedestal
-    const stage = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.46, 0.49, 0.02, 72),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.72, metalness: 0.08 })
-    );
+    this.stageMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.72, metalness: 0.08 });
+    const stage = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.49, 0.02, 72), this.stageMat);
     stage.position.y = -0.01;
     this.scene.add(stage);
 
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.426, 72),
-      new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
-    );
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.426, 72), this.ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.002;
     this.scene.add(ring);
@@ -207,8 +216,8 @@ export class AtlasViewer {
     });
 
     this.originHighlightMat = new THREE.MeshStandardMaterial({
-      color: 0x0284c7,
-      emissive: 0x0ea5e9,
+      color: 0xdc2626,
+      emissive: 0xef4444,
       emissiveIntensity: 0.72,
       roughness: 0.35,
       polygonOffset: true,
@@ -218,8 +227,8 @@ export class AtlasViewer {
     });
 
     this.insertionHighlightMat = new THREE.MeshStandardMaterial({
-      color: 0xea580c,
-      emissive: 0xf97316,
+      color: 0x2563eb,
+      emissive: 0x3b82f6,
       emissiveIntensity: 0.72,
       roughness: 0.35,
       polygonOffset: true,
@@ -425,7 +434,12 @@ export class AtlasViewer {
 
         const p = (async () => {
           try {
-            const gltf = await this.loader.loadAsync(layerMeta.url);
+            const gltf = await this.loader.loadAsync(layerMeta.url, (ev) => {
+              this.callbacks.onProgress?.(
+                layerId,
+                ev.total > 0 ? Math.min(1, ev.loaded / ev.total) : null
+              );
+            });
             if (this.disposed) return;
 
             const group = gltf.scene;
@@ -465,8 +479,9 @@ export class AtlasViewer {
             }
           } catch (err) {
             const msg = err instanceof Error ? err.message : `Failed to load ${layerId}`;
-            this.callbacks.onError(`Could not load 3D layer (${layerId}): ${msg}`);
+            this.callbacks.onError(`Could not load 3D layer (${layerId}): ${msg}`, layerId);
           } finally {
+            this.callbacks.onProgress?.(layerId, null);
             this.loadingLayers.delete(layerId);
             this.loadingPromises.delete(layerId);
             this.callbacks.onLoadingChange([...this.loadingLayers]);
@@ -508,7 +523,9 @@ export class AtlasViewer {
     const insertionSet = new Set(state.highlightedInsertionAttachments);
     const attachCount = originSet.size + insertionSet.size;
 
-    this.jointPinsGroup.visible = state.layers.jointPins && !state.isolate;
+    this.jointPinsGroup.visible = state.showPins && state.layers.jointPins && !state.isolate;
+    this.applyTheme(state.theme);
+    this.applyQuality(state.quality);
 
     for (const [layerId, group] of this.loadedGroups.entries()) {
       const layerHasAnyToggle =
@@ -562,6 +579,14 @@ export class AtlasViewer {
         // Material highlight / ghosting
         if (useGhostBone) {
           obj.material = this.ghostBoneMat;
+        } else if (
+          state.xray > 0.01 &&
+          !isSelected &&
+          !isAttachHighlighted &&
+          (meta.layer === 'muscles-superficial' || meta.layer === 'muscles-deep')
+        ) {
+          this.xrayMat.opacity = 1 - state.xray * 0.82;
+          obj.material = this.xrayMat;
         } else if (isInsertion) {
           obj.material = this.insertionHighlightMat;
         } else if (isOrigin) {
@@ -766,6 +791,15 @@ export class AtlasViewer {
         this.currentFps = Math.round((this.frameCount * 1000) / (now - this.fpsClock));
         this.frameCount = 0;
         this.fpsClock = now;
+        if (this.qualityMode === 'auto') {
+          if (this.currentFps < 42 && this.autoPixelRatio > 1) {
+            this.autoPixelRatio = Math.max(1, this.autoPixelRatio - 0.25);
+            this.applyQuality('auto');
+          } else if (this.currentFps > 57 && this.autoPixelRatio < Math.min(window.devicePixelRatio || 1, 2)) {
+            this.autoPixelRatio = Math.min(Math.min(window.devicePixelRatio || 1, 2), this.autoPixelRatio + 0.25);
+            this.applyQuality('auto');
+          }
+        }
         this.callbacks.onMetrics?.({
           fps: this.currentFps,
           loadedLayers: [...this.loadedGroups.keys()],
@@ -774,6 +808,39 @@ export class AtlasViewer {
       }
     };
     this.animFrame = requestAnimationFrame(tick);
+  }
+
+  public applyTheme(theme: 'light' | 'dark'): void {
+    const dark = theme === 'dark';
+    this.renderer.setClearColor(dark ? '#0b1220' : '#dfe6ee');
+    if (this.stageMat) this.stageMat.color.set(dark ? 0x1e293b : 0xe2e8f0);
+    if (this.ringMat) this.ringMat.color.set(dark ? 0x38bdf8 : 0x64748b);
+    this.dirty = true;
+  }
+
+  public applyQuality(quality: 'auto' | 'high' | 'balanced'): void {
+    this.qualityMode = quality;
+    const dpr = window.devicePixelRatio || 1;
+    const ratio =
+      quality === 'high' ? Math.min(dpr, 2) : quality === 'balanced' ? 1 : this.autoPixelRatio;
+    if (Math.abs(this.renderer.getPixelRatio() - ratio) > 0.01) {
+      this.renderer.setPixelRatio(ratio);
+      this.handleResize();
+    }
+    this.dirty = true;
+  }
+
+  /** Re-attempt loading layers that previously failed. */
+  public retryLayers(layers: LayerId[]): void {
+    for (const layer of layers) this.loadingPromises.delete(layer);
+    void this.ensureLayersLoaded(layers);
+  }
+
+  /** Render one frame, then capture the canvas as a PNG data URL. */
+  public captureScreenshot(): string {
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
   }
 
   public dispose(): void {

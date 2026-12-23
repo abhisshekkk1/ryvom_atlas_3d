@@ -1,5 +1,6 @@
 import { ExternalLink, ShieldAlert, X } from 'lucide-react';
 import type { ModelManifest } from '../types/anatomy';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface Props {
   open: boolean;
@@ -8,11 +9,12 @@ interface Props {
 }
 
 export function CreditsModal({ open, manifest, onClose }: Props) {
+  const trapRef = useFocusTrap<HTMLDivElement>(open);
   if (!open) return null;
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="credits-title">
-      <div className="modal-card panel-glass">
+      <div className="modal-card panel-glass" ref={trapRef} tabIndex={-1}>
         <div className="modal-header">
           <div>
             <span className="eyebrow">OPEN ASSETS &amp; HONESTY POLICY</span>
