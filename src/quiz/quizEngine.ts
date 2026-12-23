@@ -776,11 +776,25 @@ function sanitizeAnswer(v: unknown): DailyAnswer | null {
   };
 }
 
-export function sanitizeDailyAttempts(v: unknown): DailyAttempts {
+function isRealDateKey(key: string): boolean {
+  if (!DATE_KEY.test(key)) return false;
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export function sanitizeDailyAttempts(v: unknown, todayKey: string = istDateKey()): DailyAttempts {
   if (!isRecord(v)) return {};
   const out: DailyAttempts = {};
-  for (const [key, raw] of Object.entries(v)) {
-    if (!DATE_KEY.test(key) || !isRecord(raw)) continue;
+  // Cap entry count (newest first) and reject forged dates: before the
+  // daily epoch or in the future can never be a real attempt, and
+  // thousands of forged rows must not slow the leaderboard render.
+  const entries = Object.entries(v)
+    .filter(([key]) => isRealDateKey(key) && key >= DAILY_EPOCH && key <= todayKey)
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 400);
+  for (const [key, raw] of entries) {
+    if (!isRecord(raw)) continue;
     if (raw.status !== 'done' && raw.status !== 'in-progress') continue;
     const answers = Array.isArray(raw.answers)
       ? raw.answers.map(sanitizeAnswer).filter((a): a is DailyAnswer => a !== null).slice(0, DAILY_QUESTION_COUNT)

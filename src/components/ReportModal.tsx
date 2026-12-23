@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bug, Check, Copy, ExternalLink, X } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
@@ -50,6 +50,7 @@ export function ReportModal({ open, context, onClose }: Props) {
   const [correction, setCorrection] = useState('');
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const lastOpenRef = useRef(0);
 
   useEffect(() => {
     if (open) {
@@ -91,6 +92,10 @@ export function ReportModal({ open, context, onClose }: Props) {
   };
 
   const handleOpenGitHub = () => {
+    // Guard against click-storms opening a tab per click.
+    const now = Date.now();
+    if (now - lastOpenRef.current < 3000) return;
+    lastOpenRef.current = now;
     window.open(buildGitHubIssueUrl(context, wrong, correction), '_blank', 'noopener,noreferrer');
   };
 

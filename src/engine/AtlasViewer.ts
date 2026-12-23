@@ -783,9 +783,13 @@ export class AtlasViewer {
     this.dirty = true;
   }
 
+  private lastSize = '';
   private handleResize(): void {
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
+    const key = `${w}x${h}`;
+    if (key === this.lastSize) return; // resize storms: no-op repeats
+    this.lastSize = key;
     const isMobile = w < 768 || h < 600;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.qualityMode === 'balanced' ? 1 : this.qualityMode === 'high' ? 2 : isMobile ? 1.25 : 1.5));
     this.camera.aspect = w / h;

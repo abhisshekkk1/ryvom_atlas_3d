@@ -1013,8 +1013,9 @@ export function App() {
               ref={searchInputRef}
               autoFocus
               type="search"
+              maxLength={80}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => setQuery(e.target.value.slice(0, 80))}
               placeholder={t.searchPlaceholder}
               aria-label={t.searchPlaceholder}
             />

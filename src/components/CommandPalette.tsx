@@ -75,10 +75,11 @@ export function CommandPalette({
           ref={inputRef}
           className="palette-input"
           type="search"
+          maxLength={80}
           value={query}
           placeholder="Search structures, joints, exercises, actions…"
           aria-label="Command palette search"
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => setQuery(e.target.value.slice(0, 80))}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
               e.preventDefault();

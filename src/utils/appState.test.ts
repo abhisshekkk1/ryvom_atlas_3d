@@ -44,6 +44,7 @@ describe('storage sanitizers (corrupt localStorage must never crash)', () => {
     expect(safeHttpsUrl('data:text/html,<script>1</script>')).toBeNull();
     expect(safeHttpsUrl('http://example.com')).toBeNull();
     expect(safeHttpsUrl(undefined)).toBeNull();
+    expect(safeHttpsUrl('https://user:pass@evil.example/')).toBeNull();
   });
 
   it('quiz attempts: corrupt shapes dropped, numbers clamped', () => {
@@ -64,7 +65,7 @@ describe('storage sanitizers (corrupt localStorage must never crash)', () => {
       },
       'not-a-date': { status: 'done', score: 10, answers: [] },
       '2026-12-23': { status: 'hacked', score: 10, answers: [] }
-    });
+    }, '2026-12-24');
     expect(Object.keys(out)).toEqual(['2026-12-24']);
     expect(out['2026-12-24'].score).toBeLessThanOrEqual(5000);
     expect(out['2026-12-24'].answers).toHaveLength(1);
@@ -77,5 +78,25 @@ describe('storage sanitizers (corrupt localStorage must never crash)', () => {
       quick: 100000,
       neg: 0
     });
+  });
+});
+
+describe('adversarial storage (forged quiz history)', () => {
+  it('rejects future, pre-epoch and impossible dates; caps entry count', () => {
+    const forged = Object.fromEntries([
+      ['2099-12-31', { status: 'done', score: 5000, answers: [] }],
+      ['2020-01-01', { status: 'done', score: 5000, answers: [] }],
+      ['2026-99-99', { status: 'done', score: 5000, answers: [] }],
+      ['2026-02-30', { status: 'done', score: 5000, answers: [] }],
+      ...Array.from({ length: 3000 }, (_, i) => [
+        `2026-${String(1 + (i % 11)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
+        { status: 'done', score: 5000, answers: [] }
+      ])
+    ]);
+    const out = sanitizeDailyAttempts(forged, '2026-12-24');
+    expect(Object.keys(out).length).toBeLessThanOrEqual(400);
+    expect(out['2099-12-31']).toBeUndefined();
+    expect(out['2020-01-01']).toBeUndefined();
+    expect(out['2026-99-99']).toBeUndefined();
   });
 });

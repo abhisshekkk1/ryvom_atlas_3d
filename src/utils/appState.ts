@@ -8,7 +8,8 @@ const PREFIX = 'ryvom-atlas:';
 export function readStored<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(PREFIX + key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
+    // Cap parse size: a multi-MB stored value must not jank every load.
+    return raw === null || raw.length > 262144 ? fallback : (JSON.parse(raw) as T);
   } catch {
     return fallback;
   }
@@ -67,7 +68,8 @@ export function safeHttpsUrl(v: unknown): string | null {
   if (typeof v !== 'string' || v.length > 2048) return null;
   try {
     const u = new URL(v);
-    return u.protocol === 'https:' ? u.toString() : null;
+    // Reject embedded credentials (https://user:pass@host phishing shape).
+    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : null;
   } catch {
     return null;
   }
