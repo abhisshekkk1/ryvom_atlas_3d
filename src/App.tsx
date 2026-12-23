@@ -32,7 +32,7 @@ import {
 import { SceneCanvas } from './components/SceneCanvas';
 import { LayersDrawer } from './components/LayersDrawer';
 import { DetailPanel } from './components/DetailPanel';
-import type { QuizTapResult } from './components/QuizModal';
+import type { QuizTapArm, QuizTapResult } from './components/QuizModal';
 import type { PaletteItem } from './components/CommandPalette';
 
 // Heavy dialogs are code-split; deep links still open them via Suspense.
@@ -189,13 +189,9 @@ export function App() {
   const [compareOpen, setCompareOpen] = useState(Boolean(initialConfig.comparePair));
   const [comparePair, setComparePair] = useState<[string, string] | null>(initialConfig.comparePair);
   const [quizOpen, setQuizOpen] = useState(false);
-  const [quizFilter, setQuizFilter] = useState<'all' | UserMode | 'tap-3d' | 'mcq'>('all');
-  const [quizIndex, setQuizIndex] = useState(0);
-  const [quizScore, setQuizScore] = useState(0);
-  const [quizAnsweredCount, setQuizAnsweredCount] = useState(0);
-  const [quizSelectedOpt, setQuizSelectedOpt] = useState<number | null>(null);
+  // QuizModal owns quiz state; App only arms the 3D tap interceptor.
+  const [quizTapArm, setQuizTapArm] = useState<QuizTapArm | null>(null);
   const [quizTapResult, setQuizTapResult] = useState<QuizTapResult | null>(null);
-  const [quizCompleted, setQuizCompleted] = useState(false);
   const [quizHighlightId, setQuizHighlightId] = useState<string | null>(null);
   const [shareToast, setShareToast] = useState('');
   const toastTimerRef = useRef<number | undefined>(undefined);
@@ -308,10 +304,10 @@ export function App() {
     if (lang === 'hi') void loadHindi().then(() => setHiReady((c) => c + 1));
   }, [lang]);
   useEffect(() => {
-    if ((selection || finderOpen || compareOpen || paletteOpen) && exercises.length === 0) {
+    if ((selection || finderOpen || compareOpen || paletteOpen || quizOpen) && exercises.length === 0) {
       void import('./data/exercises.json').then((m) => setExercises(m.default as ExerciseRecord[]));
     }
-  }, [selection, finderOpen, compareOpen, paletteOpen, exercises.length]);
+  }, [selection, finderOpen, compareOpen, paletteOpen, quizOpen, exercises.length]);
   useEffect(() => {
     if ((selection || evidenceOpen || compareOpen) && evidence.length === 0) {
       void import('./data/evidence.json').then((m) => setEvidence(m.default as EvidenceCardRecord[]));
@@ -389,35 +385,24 @@ export function App() {
     }
   }, [allStructures, initialConfig, joints, manifest, selectJointRecord, selectStructureRecord]);
 
-  const filteredQuiz = useMemo(() => {
-    if (quizFilter === 'all') return quizQuestions;
-    if (quizFilter === 'tap-3d' || quizFilter === 'mcq') return quizQuestions.filter((q) => q.kind === quizFilter);
-    return quizQuestions.filter((q) => q.mode === quizFilter);
-  }, [quizFilter, quizQuestions]);
-
-  const currentQuizQuestion = filteredQuiz[quizIndex];
 
   const handleSelectMesh = useCallback(
     (nodeName: string) => {
       const matchedStruct = findRecordForNode(nodeName, structureIndex);
 
-      if (quizOpen && !quizCompleted && currentQuizQuestion?.kind === 'tap-3d' && !quizTapResult) {
+      if (quizOpen && quizTapArm && quizTapResult?.questionId !== quizTapArm.questionId) {
         const tappedId = matchedStruct?.id ?? nodeName;
         const tappedLabel = matchedStruct
           ? getStructureTitle(matchedStruct.id, matchedStruct.name, lang)
           : nodeName;
-        const correct = matchedStruct?.id === currentQuizQuestion.targetStructureId;
+        const correct = matchedStruct?.id === quizTapArm.targetId;
         setQuizTapResult({
-          questionId: currentQuizQuestion.id,
+          questionId: quizTapArm.questionId,
           tappedStructureId: tappedId,
           tappedLabel,
           correct
         });
-        setQuizHighlightId(
-          correct ? tappedId : currentQuizQuestion.targetStructureId ?? tappedId
-        );
-        setQuizAnsweredCount((c) => c + 1);
-        if (correct) setQuizScore((s) => s + 1);
+        setQuizHighlightId(correct ? tappedId : quizTapArm.targetId);
         return;
       }
 
@@ -439,12 +424,11 @@ export function App() {
       }
     },
     [
-      currentQuizQuestion,
       jointIndex,
       lang,
       manifest,
-      quizCompleted,
       quizOpen,
+      quizTapArm,
       quizTapResult,
       selectJointRecord,
       selectStructureRecord,
@@ -555,6 +539,7 @@ export function App() {
         setCompareOpen(false);
         setQuizOpen(false);
         setQuizHighlightId(null);
+        setQuizTapArm(null);
         setLayersOpen(false);
         setPaletteOpen(false);
         setFinderOpen(false);
@@ -1004,7 +989,7 @@ export function App() {
       )}
 
       <DetailPanel
-        selection={tourIndex !== null || (quizOpen && currentQuizQuestion?.kind === 'tap-3d') ? null : selection}
+        selection={tourIndex !== null || (quizOpen && quizTapArm) ? null : selection}
         mode={mode}
         lang={lang}
         isolate={isolate}
@@ -1279,49 +1264,13 @@ export function App() {
       <QuizModal
         open={quizOpen}
         lang={lang}
-        questions={quizQuestions}
-        structures={allStructures}
-        activeIndex={quizIndex}
-        filter={quizFilter}
-        score={quizScore}
-        answeredCount={quizAnsweredCount}
-        selectedOption={quizSelectedOpt}
+        muscles={muscles}
+        exercises={exercises}
+        curated={quizQuestions}
         tapResult={quizTapResult}
-        completed={quizCompleted}
-        onChangeFilter={(f) => {
-          setQuizFilter(f);
-          setQuizIndex(0);
-          setQuizScore(0);
-          setQuizAnsweredCount(0);
-          setQuizSelectedOpt(null);
-          setQuizTapResult(null);
-          setQuizCompleted(false);
-          setQuizHighlightId(null);
-        }}
-        onAnswerMcq={(idx) => {
-          if (quizSelectedOpt !== null || !currentQuizQuestion) return;
-          setQuizSelectedOpt(idx);
-          setQuizAnsweredCount((c) => c + 1);
-          if (idx === currentQuizQuestion.correctIndex) setQuizScore((s) => s + 1);
-        }}
-        onNext={() => {
-          setQuizSelectedOpt(null);
-          setQuizTapResult(null);
-          setQuizHighlightId(null);
-          if (quizIndex + 1 >= filteredQuiz.length) {
-            setQuizCompleted(true);
-          } else {
-            setQuizIndex((i) => i + 1);
-          }
-        }}
-        onRestart={() => {
-          setQuizIndex(0);
-          setQuizScore(0);
-          setQuizAnsweredCount(0);
-          setQuizSelectedOpt(null);
-          setQuizTapResult(null);
-          setQuizCompleted(false);
-          setQuizHighlightId(null);
+        onArmTap={(arm) => {
+          setQuizTapArm(arm);
+          if (!arm) setQuizHighlightId(null);
         }}
         onHintFrame={(targetId) => {
           const st = allStructures.find((x) => x.id === targetId);
@@ -1341,11 +1290,13 @@ export function App() {
         onInspectTarget={(targetId) => {
           setQuizOpen(false);
           setQuizHighlightId(null);
+          setQuizTapArm(null);
           handleSelectStructureId(targetId);
         }}
         onClose={() => {
           setQuizOpen(false);
           setQuizHighlightId(null);
+          setQuizTapArm(null);
         }}
       />
 
