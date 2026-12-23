@@ -1,6 +1,6 @@
 ---
 name: ui-animation
-description: "UI animation for ryvom-atlas-3d (Ryvom Atlas, atlas.ryvom.in), the interactive 3D anatomy and resistance-training atlas built with Vite + React 19 + TypeScript + Three.js. Use whenever adding, fixing, or polishing animation or transitions in its glass HUD, DetailPanel, LayersDrawer, modals (Compare, Credits, Evidence, Quiz), bottom-sheet inspector, camera presets/focus, layer toggles, isolate/ghost mode, hotspot pins, or quiz feedback."
+description: "UI animation for ryvom-atlas-3d (Ryvom Atlas, www.ryvom.in), the interactive 3D anatomy and resistance-training atlas built with Vite + React 19 + TypeScript + Three.js. Use whenever adding, fixing, or polishing animation or transitions in its glass HUD, DetailPanel, LayersDrawer, modals (Compare, Credits, Evidence, Quiz), bottom-sheet inspector, camera presets/focus, layer toggles, isolate/ghost mode, hotspot pins, or quiz feedback."
 ---
 
 # UI Animation — ryvom-atlas-3d (Ryvom Atlas)

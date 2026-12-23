@@ -61,7 +61,7 @@ export function LayersDrawer({
   return (
     <aside
       className={`layers-drawer panel-glass ${open ? 'is-open' : ''}`}
-      aria-label="Anatomy layers"
+      aria-label={lang === 'hi' ? 'शरीर की परतें' : 'Anatomy layers'}
     >
       <div className="drawer-header">
         <div className="drawer-title">
@@ -72,13 +72,13 @@ export function LayersDrawer({
           type="button"
           className="icon-btn mobile-only"
           onClick={onClose}
-          aria-label="Close layers"
+          aria-label={lang === 'hi' ? 'परतें बंद करें' : 'Close layers'}
         >
           <X size={18} />
         </button>
       </div>
 
-      <div className="preset-row" role="group" aria-label="Layer presets">
+      <div className="preset-row" role="group" aria-label={lang === 'hi' ? 'परत प्रीसेट' : 'Layer presets'}>
         <button
           type="button"
           className="preset-chip"
@@ -161,7 +161,7 @@ export function LayersDrawer({
               <span className="layer-meta">
                 <span className="layer-dot" style={{ background: item.dot }} />
                 <span className="layer-label">{getLayerLabel(item.key, item.label, lang)}</span>
-                <span className="layer-size">{isLoading ? 'Loading…' : mb}</span>
+                <span className="layer-size">{isLoading ? (lang === 'hi' ? 'लोड हो रहा है…' : 'Loading…') : mb === 'Pins' && lang === 'hi' ? 'पिन' : mb}</span>
               </span>
               <input
                 type="checkbox"
@@ -176,7 +176,7 @@ export function LayersDrawer({
 
       <div className="explode-box">
         <div className="explode-head">
-          <label htmlFor="explode-slider">Layer Separation</label>
+          <label htmlFor="explode-slider">{lang === 'hi' ? 'परत अलगाव' : 'Layer Separation'}</label>
           <span>{Math.round(explode * 100)}%</span>
         </div>
         <input
@@ -191,7 +191,7 @@ export function LayersDrawer({
 
       <div className="explode-box">
         <div className="explode-head">
-          <label htmlFor="xray-slider">Muscle X-Ray</label>
+          <label htmlFor="xray-slider">{lang === 'hi' ? 'मांसपेशी एक्स-रे' : 'Muscle X-Ray'}</label>
           <span>{Math.round(xray * 100)}%</span>
         </div>
         <input
@@ -201,13 +201,13 @@ export function LayersDrawer({
           max={100}
           value={Math.round(xray * 100)}
           onChange={(e) => onSetXray(Number(e.target.value) / 100)}
-          aria-label="Muscle transparency"
+          aria-label={lang === 'hi' ? 'मांसपेशी पारदर्शिता' : 'Muscle transparency'}
         />
       </div>
 
       <div className="explode-box">
-        <div className="explode-head"><span>Render Quality</span></div>
-        <div className="quality-row" role="group" aria-label="Render quality">
+        <div className="explode-head"><span>{lang === 'hi' ? 'रेंडर गुणवत्ता' : 'Render Quality'}</span></div>
+        <div className="quality-row" role="group" aria-label={lang === 'hi' ? 'रेंडर गुणवत्ता' : 'Render quality'}>
           {(['auto', 'high', 'balanced'] as const).map((q) => (
             <button
               key={q}
@@ -216,7 +216,7 @@ export function LayersDrawer({
               onClick={() => onSetQuality(q)}
               aria-pressed={quality === q}
             >
-              {q === 'auto' ? 'Auto' : q === 'high' ? 'High' : 'Balanced'}
+              {lang === 'hi' ? (q === 'auto' ? 'ऑटो' : q === 'high' ? 'उच्च' : 'संतुलित') : q === 'auto' ? 'Auto' : q === 'high' ? 'High' : 'Balanced'}
             </button>
           ))}
         </div>
@@ -225,7 +225,7 @@ export function LayersDrawer({
       {hiddenCount > 0 && (
         <button type="button" className="unhide-btn" onClick={onUnhideAll}>
           <RotateCcw size={14} />
-          <span>Show {hiddenCount} hidden structures</span>
+          <span>{lang === 'hi' ? `${hiddenCount} छिपी संरचनाएं दिखाएं` : `Show ${hiddenCount} hidden structures`}</span>
         </button>
       )}
     </aside>

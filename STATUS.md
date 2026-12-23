@@ -1,4 +1,4 @@
-# Ryvom Atlas — Project Status (`atlas.ryvom.in`)
+# Ryvom Atlas — Project Status (`www.ryvom.in`)
 
 **Last updated:** 2026-12-23  
 **Current state:** All planned phases (**Phases 0–7**) are implemented, schema-validated, browser-verified across desktop (`1280×800`) and mobile (`390×844`, `320×568`), and ready for pre-launch human clinical/coaching review.
@@ -76,6 +76,6 @@ All automated checks below were executed cleanly **after the final code & asset 
 2. **Hindi Depth Expansion:** UI controls, 60+ core structure titles/summaries, 7 joints, 39 exercises, and top `whatItDoes` explanations are localized into Hindi; detailed Medical origin/insertion/nerve/blood arrays and Trainer multi-bullet cues still display in English below the Hindi header/summary (intentional per `QUESTIONS.md` `#4` for anatomical terminology accuracy, though Trainer bullets could optionally be translated later).
 3. **Quiz 3D Tap Layer Independence:** During `3D Tap`, users should ensure covering layers aren't toggled over target structures (the `"Prepare layer & center camera"` helper cleanly handles this when clicked).
 4. **Reference Model Scope:** Geometry depicts a single adult male Z-Anatomy / BodyParts3D reference (`CC BY-SA 4.0`). Supporting female pelvic/musculoskeletal morphs remains a future enhancement.
-5. **Before Publishing / Hosting (`atlas.ryvom.in`):**
+5. **Before Publishing / Hosting (`www.ryvom.in`):**
    - Run a real physical mid-range smartphone GPU test over production HTTPS hosting to confirm hardware WebGL frame rates and PWA installability.
    - Ensure `CREDITS.md` and the `CC BY-SA 4.0` ShareAlike attribution accompany the static deployment and any redistributed derivative `.glb` assets.

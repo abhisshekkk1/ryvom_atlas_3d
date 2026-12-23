@@ -1,4 +1,4 @@
-# Ryvom Atlas — Master Build Plan (`atlas.ryvom.in`)
+# Ryvom Atlas — Master Build Plan (`www.ryvom.in`)
 
 Interactive 3D anatomy and resistance-training atlas built with Vite, TypeScript, and Three.js. Mobile-first, static hosting, zero login/backend in v1, JSON content separated from code with JSON Schemas.
 

@@ -754,7 +754,8 @@ input:focus-visible {
 }
 
 .search-results {
-  max-height: 320px;
+  max-height: min(320px, calc(100dvh - 160px));
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -765,11 +766,16 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: 2px;
-  min-height: 44px;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 52px;
   padding: 8px 10px;
   border-radius: 8px;
   text-align: left;
+  line-height: 1.35;
+  overflow: hidden;
 }
 
 .search-hit:hover {
@@ -777,12 +783,20 @@ input:focus-visible {
 }
 
 .search-hit strong {
+  display: block;
+  max-width: 100%;
   font-size: 13.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .search-hit span {
+  display: block;
+  max-width: 100%;
   font-size: 11.5px;
+  line-height: 1.35;
   color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }
 
 .viewer-tooltip {
@@ -1684,7 +1698,7 @@ html[data-theme='dark'] body,
     background: #fff; border: 1px solid #cbd5e1; break-inside: avoid;
   }
   .detail-drawer::after {
-    content: 'Ryvom Atlas · atlas.ryvom.in · Educational only, not medical advice.';
+    content: 'Ryvom Atlas · www.ryvom.in · Educational only, not medical advice.';
     display: block; margin-top: 16px; font-size: 11px; color: #475569;
   }
 }
@@ -2027,9 +2041,12 @@ html[data-theme='dark'] body,
 /* ===== Declutter + perf pass (2026-12-23) ===== */
 .more-wrap { position: relative; }
 .more-menu {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
+  /* Portalled to <body> with inline top/right from the More button rect:
+     .top-controls overflow-x:auto + phone mask clipped it when nested. */
+  position: fixed; z-index: 200;
   width: min(300px, calc(100vw - 24px)); padding: 8px;
   display: flex; flex-direction: column; gap: 2px;
+  color: var(--ink);
   animation: more-in 160ms ease-out;
 }
 @keyframes more-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -2039,9 +2056,9 @@ html[data-theme='dark'] body,
 }
 .more-menu button:hover, .more-menu button:focus-visible { background: var(--accent-soft); }
 .more-menu button small { grid-column: 2; font-weight: 400; color: var(--ink-muted); font-size: 12px; }
-.more-menu kbd { font-size: 11px; color: var(--ink-muted); }
+.more-menu kbd { font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
 .welcome-card {
-  position: absolute; left: 16px; bottom: 84px; z-index: 24;
+  position: absolute; left: 16px; bottom: 84px; z-index: 30;
   width: min(340px, calc(100vw - 32px)); padding: 14px 16px;
   animation: more-in 200ms ease-out;
 }
@@ -2069,7 +2086,6 @@ html[data-theme='dark'] body,
   .nav-pill { min-width: 44px; padding: 0 8px; gap: 4px; }
   .theme-label { display: none; }
   .welcome-card { left: 10px; right: 10px; width: auto; bottom: 76px; }
-  .more-menu { position: fixed; top: 64px; right: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .more-menu, .welcome-card { animation: none; }

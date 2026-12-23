@@ -157,7 +157,7 @@ export function DetailPanel({
   return (
     <section
       className={`detail-drawer panel-glass ${isolate ? 'is-isolated' : ''} ${expanded ? 'is-expanded' : ''}`}
-      aria-label="Structure details"
+      aria-label={lang === 'hi' ? 'संरचना विवरण' : 'Structure details'}
       onScrollCapture={handleSheetScroll}
       onTouchStart={handleSheetTouchStart}
       onTouchMove={handleSheetTouchMove}
@@ -167,11 +167,11 @@ export function DetailPanel({
         className="sheet-handle"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        aria-label={expanded ? 'Collapse panel' : 'Expand panel to full height'}
+        aria-label={expanded ? (lang === 'hi' ? 'पैनल छोटा करें' : 'Collapse panel') : (lang === 'hi' ? 'पैनल पूरी ऊंचाई तक बढ़ाएं' : 'Expand panel to full height')}
       >
         <span className="sheet-grip" />
         {expanded ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-        <span>{expanded ? 'Collapse' : 'Expand'}</span>
+        <span>{expanded ? (lang === 'hi' ? 'छोटा करें' : 'Collapse') : (lang === 'hi' ? 'बढ़ाएं' : 'Expand')}</span>
       </button>
       <div className="detail-top">
         <div className="detail-head-row">
@@ -196,7 +196,7 @@ export function DetailPanel({
             type="button"
             className={`icon-btn ${bookmarked ? 'is-bookmarked' : ''}`}
             onClick={onToggleBookmark}
-            title={bookmarked ? 'Remove bookmark' : 'Bookmark'}
+            title={bookmarked ? (lang === 'hi' ? 'बुकमार्क हटाएं' : 'Remove bookmark') : (lang === 'hi' ? 'बुकमार्क' : 'Bookmark')}
             aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this structure'}
             aria-pressed={bookmarked}
           >
@@ -206,8 +206,8 @@ export function DetailPanel({
             type="button"
             className="icon-btn"
             onClick={() => window.print()}
-            title="Print one-page notes"
-            aria-label="Print one-page notes"
+            title={lang === 'hi' ? 'एक-पेज नोट्स प्रिंट करें' : 'Print one-page notes'}
+            aria-label={lang === 'hi' ? 'एक-पेज नोट्स प्रिंट करें' : 'Print one-page notes'}
           >
             <Printer size={17} />
           </button>
@@ -215,12 +215,12 @@ export function DetailPanel({
             type="button"
             className="icon-btn"
             onClick={onReportError}
-            title="Report an error"
-            aria-label="Report an error in this content"
+            title={lang === 'hi' ? 'गलती रिपोर्ट करें' : 'Report an error'}
+            aria-label={lang === 'hi' ? 'इस सामग्री में गलती रिपोर्ट करें' : 'Report an error in this content'}
           >
             <Bug size={17} />
           </button>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close panel">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={lang === 'hi' ? 'पैनल बंद करें' : 'Close panel'}>
             <X size={18} />
           </button>
         </div>
@@ -238,7 +238,7 @@ export function DetailPanel({
           )}
           {selection.kind !== 'raw-mesh' && selection.clickedNodeName && (
             <div className="clicked-part">
-              Selected mesh: {formatMeshDisplayName(selection.clickedNodeName).label}
+              {lang === 'hi' ? 'चुनी हुई मेश' : 'Selected mesh'}: {formatMeshDisplayName(selection.clickedNodeName).label}
               {formatMeshDisplayName(selection.clickedNodeName).sideLabel
                 ? ` (${formatMeshDisplayName(selection.clickedNodeName).sideLabel})`
                 : ''}
@@ -289,7 +289,7 @@ export function DetailPanel({
 
       {selection.kind === 'structure' && (
         <>
-          <div className="mode-tabs" role="tablist" aria-label="Content depth mode">
+          <div className="mode-tabs" role="tablist" aria-label={lang === 'hi' ? 'सामग्री स्तर' : 'Content depth mode'}>
             {(['general', 'trainer', 'medical'] as UserMode[]).map((m) => (
               <button
                 key={m}
@@ -308,7 +308,7 @@ export function DetailPanel({
             <div className="badge-row">
               {renderBadge(selection.structure.reviewStatus)}
               {selection.structure.coverageLevel === 'group-overview' && (
-                <span className="status-pill is-neutral">Regional group overview</span>
+                <span className="status-pill is-neutral">{lang === 'hi' ? 'क्षेत्रीय समूह अवलोकन' : 'Regional group overview'}</span>
               )}
             </div>
 
@@ -458,13 +458,13 @@ export function DetailPanel({
                   </div>
                   {selection.structure.medical.jointTypeContext && (
                     <div>
-                      <span>Joint type</span>
+                      <span>{lang === 'hi' ? 'जोड़ का प्रकार' : 'Joint type'}</span>
                       <strong>{selection.structure.medical.jointTypeContext}</strong>
                     </div>
                   )}
                   {selection.structure.medical.rangeOfMotionContext && (
                     <div>
-                      <span>ROM context</span>
+                      <span>{lang === 'hi' ? 'ROM संदर्भ' : 'ROM context'}</span>
                       <strong>{selection.structure.medical.rangeOfMotionContext}</strong>
                     </div>
                   )}
@@ -700,19 +700,19 @@ export function DetailPanel({
           </p>
           <div className="kv-list">
             <div>
-              <span>Layer</span>
+              <span>{lang === 'hi' ? 'परत' : 'Layer'}</span>
               <strong>{selection.node.layer}</strong>
             </div>
             <div>
-              <span>Sub-layer</span>
+              <span>{lang === 'hi' ? 'उप-परत' : 'Sub-layer'}</span>
               <strong>{selection.node.subLayer}</strong>
             </div>
             <div>
-              <span>Region</span>
+              <span>{lang === 'hi' ? 'क्षेत्र' : 'Region'}</span>
               <strong>{selection.node.region}</strong>
             </div>
             <div>
-              <span>Side</span>
+              <span>{lang === 'hi' ? 'पक्ष' : 'Side'}</span>
               <strong>{selection.node.side}</strong>
             </div>
           </div>

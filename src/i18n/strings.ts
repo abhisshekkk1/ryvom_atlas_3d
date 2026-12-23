@@ -45,6 +45,13 @@ export const UI_STRINGS: Record<
     sources: string;
     copyLink: string;
     copied: string;
+    searchBtn: string;
+    aboutBtn: string;
+    moreBtn: string;
+    exercisesBtn: string;
+    tourBtn: string;
+    quickFind: string;
+    shortcutsBtn: string;
   }
 > = {
   en: {
@@ -89,7 +96,14 @@ export const UI_STRINGS: Record<
     formInLifts: 'Form in major lifts',
     sources: 'Verified sources',
     copyLink: 'Share link',
-    copied: 'Link copied'
+    copied: 'Link copied',
+    searchBtn: 'Search',
+    aboutBtn: 'About',
+    moreBtn: 'More',
+    exercisesBtn: 'Exercises',
+    tourBtn: 'Joint tour',
+    quickFind: 'Quick find',
+    shortcutsBtn: 'Keyboard shortcuts'
   },
   hi: {
     brandTitle: 'Ryvom Atlas',
@@ -99,10 +113,10 @@ export const UI_STRINGS: Record<
     modeTrainer: 'ट्रेनर (Trainer)',
     modeMedical: 'मेडिकल (Medical)',
     searchPlaceholder: 'मांसपेशी, जोड़, हड्डी या एक्सरसाइज़ खोजें…',
-    layersBtn: 'परतें (Layers)',
-    evidenceBtn: 'शोध (Evidence)',
-    quizBtn: 'क्विज़ (Quiz)',
-    compareBtn: 'तुलना (Compare)',
+    layersBtn: 'परतें',
+    evidenceBtn: 'शोध',
+    quizBtn: 'क्विज़',
+    compareBtn: 'तुलना',
     creditsBtn: 'परिचय व स्रोत',
     isolate: 'अलग देखें',
     unisolate: 'संदर्भ दिखाएं',
@@ -133,6 +147,13 @@ export const UI_STRINGS: Record<
     formInLifts: 'प्रमुख लिफ्ट्स में फॉर्म',
     sources: 'सत्यापित संदर्भ',
     copyLink: 'लिंक शेयर करें',
-    copied: 'लिंक कॉपी हुआ'
+    copied: 'लिंक कॉपी हुआ',
+    searchBtn: 'खोजें',
+    aboutBtn: 'परिचय',
+    moreBtn: 'और',
+    exercisesBtn: 'एक्सरसाइज़',
+    tourBtn: 'जोड़ टूर',
+    quickFind: 'तेज़ खोज',
+    shortcutsBtn: 'कीबोर्ड शॉर्टकट'
   }
 };

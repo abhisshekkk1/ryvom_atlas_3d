@@ -155,10 +155,15 @@ export class AtlasViewer {
       0.02,
       50
     );
-    this.camera.position.set(isMobile ? 1.24 : 0.95, isMobile ? 1.22 : 1.08, isMobile ? 3.38 : 2.55);
+    this.camera.position.set(0, 0.9, 3.4); // refined by fitFullBodyDistance below
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0, isMobile ? 0.93 : 0.88, 0);
+    this.controls.target.set(0, 0.86, 0);
+    {
+      const d = this.fitFullBodyDistance();
+      const dir = new THREE.Vector3(0.36, 0.05, 0.93).normalize();
+      this.camera.position.copy(this.controls.target).addScaledVector(dir, d);
+    }
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.085;
     this.controls.minDistance = 0.14;
@@ -664,19 +669,39 @@ export class AtlasViewer {
     this.dirty = true;
   }
 
+  /**
+   * Distance that fits the whole body (y 0.01..1.71) inside the safe area
+   * between the top bar and the bottom camera bar, with margin, at any
+   * viewport size. Horizontal fit guards narrow portrait screens.
+   */
+  private fitFullBodyDistance(): number {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    const mobile = w < 768;
+    const safeTop = mobile ? 76 : 88;
+    const safeBottom = mobile ? 104 : 84;
+    const usableFrac = Math.max(0.5, (h - safeTop - safeBottom) / h);
+    const modelHeight = 1.74; // bounds height 1.70 + margin
+    const modelWidth = 0.72;
+    const vTan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const distForHeight = modelHeight / (2 * vTan * usableFrac);
+    const hTan = vTan * (w / h);
+    const distForWidth = modelWidth / (2 * hTan * 0.92);
+    return Math.max(distForHeight, distForWidth) * 1.03;
+  }
+
   public setCameraPreset(view: CameraView, instant = false): void {
-    const mobile = this.container.clientWidth < 768;
-    const distance = mobile ? 3.58 : 2.9;
+    const distance = this.fitFullBodyDistance();
     const dir =
       view === 'front'
-        ? new THREE.Vector3(0, 0.04, 1)
+        ? new THREE.Vector3(0, 0.02, 1)
         : view === 'back'
-          ? new THREE.Vector3(0, 0.04, -1)
+          ? new THREE.Vector3(0, 0.02, -1)
           : view === 'side'
-            ? new THREE.Vector3(1, 0.04, 0)
-            : new THREE.Vector3(0.36, 0.08, 0.92).normalize();
+            ? new THREE.Vector3(1, 0.02, 0)
+            : new THREE.Vector3(0.36, 0.05, 0.93).normalize();
 
-    const target = new THREE.Vector3(0, mobile ? 0.93 : 0.82, 0);
+    const target = new THREE.Vector3(0, 0.86, 0);
     const pos = target.clone().addScaledVector(dir, distance);
 
     if (instant) {

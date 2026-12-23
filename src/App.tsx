@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity,
   ArrowLeftRight,
@@ -164,7 +165,7 @@ export function App() {
     setThemePref((prev) => nextThemePref(prev));
   }, []);
   const [showPins, setShowPins] = useState(() => readStored<boolean>('showPins', true));
-  const [hintDismissed, setHintDismissed] = useState(() => readStored<boolean>('hint-dismissed', false));
+  const [hintDismissed, setHintDismissed] = useState(() => readStored<boolean>('welcome-v2-dismissed', false));
   const [bookmarks, setBookmarks] = useState<SavedItemRef[]>(() => readStored<SavedItemRef[]>('bookmarks', []));
   const [recents, setRecents] = useState<SavedItemRef[]>(() => readStored<SavedItemRef[]>('recents', []));
   const [tourIndex, setTourIndex] = useState<number | null>(null);
@@ -237,6 +238,39 @@ export function App() {
   const [evidence, setEvidence] = useState<EvidenceCardRecord[]>([]);
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreBtnRef = useRef<HTMLButtonElement | null>(null);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const [morePos, setMorePos] = useState<{ top: number; right: number }>({ top: 64, right: 12 });
+  // The More menu is portalled to <body>: .top-controls has overflow-x:auto
+  // (and a fade mask on phones), which clipped/masked the dropdown so it
+  // existed in the DOM but was invisible and untappable.
+  const toggleMore = useCallback(() => {
+    setMoreOpen((open) => {
+      if (!open && moreBtnRef.current) {
+        const r = moreBtnRef.current.getBoundingClientRect();
+        setMorePos({
+          top: Math.round(r.bottom + 8),
+          right: Math.max(8, Math.round(window.innerWidth - r.right))
+        });
+      }
+      return !open;
+    });
+  }, []);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (moreMenuRef.current?.contains(t) || moreBtnRef.current?.contains(t)) return;
+      setMoreOpen(false);
+    };
+    const onResize = () => setMoreOpen(false);
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [moreOpen]);
   const [, setHiReady] = useState(0);
 
   const allStructures = useMemo(
@@ -739,10 +773,10 @@ export function App() {
               setMoreOpen(false);
               setTimeout(() => searchInputRef.current?.focus(), 20);
             }}
-            aria-label="Search anatomy"
+            aria-label={t.searchBtn}
           >
             <Search size={17} id="atlas-search" />
-            <span>Search</span>
+            <span>{t.searchBtn}</span>
           </button>
           <button
             type="button"
@@ -764,56 +798,66 @@ export function App() {
           </button>
           <button type="button" className="nav-pill nav-secondary" onClick={() => setCreditsOpen(true)} aria-label={t.creditsBtn}>
             <Info size={17} />
-            <span className="nav-optional">About</span>
+            <span className="nav-optional">{t.aboutBtn}</span>
           </button>
           <div className="more-wrap">
             <button
+              ref={moreBtnRef}
               type="button"
               className={`nav-pill ${moreOpen ? 'is-active' : ''}`}
-              onClick={() => setMoreOpen((v) => !v)}
-              aria-label="More tools"
+              onClick={toggleMore}
+              aria-label={t.moreBtn}
               aria-expanded={moreOpen}
               aria-haspopup="menu"
             >
               <MoreHorizontal size={17} />
-              <span>More</span>
+              <span>{t.moreBtn}</span>
             </button>
-            {moreOpen && (
-              <div className="more-menu panel-glass" role="menu" aria-label="More tools">
+            {moreOpen &&
+              createPortal(
+                <div
+                  ref={moreMenuRef}
+                  className="more-menu panel-glass"
+                  role="menu"
+                  aria-label={t.moreBtn}
+                  data-theme={theme}
+                  style={{ top: morePos.top, right: morePos.right }}
+                >
                 <button type="button" role="menuitem" className="more-mobile-only" onClick={() => { setLang((l) => (l === 'en' ? 'hi' : 'en')); setMoreOpen(false); }}>
                   <Languages size={16} /> {lang === 'en' ? 'हिंदी में देखें' : 'View in English'}
                   <small>Language / भाषा</small>
                 </button>
                 <button type="button" role="menuitem" className="more-mobile-only" onClick={() => { setCreditsOpen(true); setMoreOpen(false); }}>
-                  <Info size={16} /> About
-                  <small>What Ryvom Atlas is for</small>
+                  <Info size={16} /> {t.aboutBtn}
+                  <small>{lang === 'hi' ? 'Ryvom Atlas किसके लिए है' : 'What Ryvom Atlas is for'}</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setActiveEvidenceId(null); setEvidenceOpen(true); setMoreOpen(false); }}>
                   <FlaskConical size={16} /> {t.evidenceBtn}
-                  <small>Peer-reviewed training science</small>
+                  <small>{lang === 'hi' ? 'शोध-आधारित प्रशिक्षण विज्ञान' : 'Peer-reviewed training science'}</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setCompareOpen(true); setMoreOpen(false); }}>
                   <ArrowLeftRight size={16} /> {t.compareBtn}
-                  <small>Two exercises side by side</small>
+                  <small>{lang === 'hi' ? 'दो एक्सरसाइज़ साथ-साथ' : 'Two exercises side by side'}</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setFinderOpen(true); setMoreOpen(false); }}>
-                  <Dumbbell size={16} /> Exercises
-                  <small>Find by muscle or equipment</small>
+                  <Dumbbell size={16} /> {t.exercisesBtn}
+                  <small>{lang === 'hi' ? 'मांसपेशी या उपकरण से खोजें' : 'Find by muscle or equipment'}</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { if (tourIndex === null) startTour(); else setTourIndex(null); setMoreOpen(false); }}>
-                  <Compass size={16} /> Joint tour
-                  <small>Guided tour of 7 joints</small>
+                  <Compass size={16} /> {t.tourBtn}
+                  <small>{lang === 'hi' ? '7 जोड़ों का गाइडेड टूर' : 'Guided tour of 7 joints'}</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setPaletteOpen(true); setMoreOpen(false); }}>
-                  <Keyboard size={16} /> Quick find <kbd>Ctrl K</kbd>
-                  <small>Search everything fast</small>
+                  <Keyboard size={16} /> {t.quickFind} <kbd>Ctrl K</kbd>
+                  <small>{lang === 'hi' ? 'सब कुछ तेज़ी से खोजें' : 'Search everything fast'}</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setShortcutsOpen(true); setMoreOpen(false); }}>
-                  <Keyboard size={16} /> Keyboard shortcuts
-                  <small>All shortcuts</small>
+                  <Keyboard size={16} /> {t.shortcutsBtn}
+                  <small>{lang === 'hi' ? 'सभी शॉर्टकट' : 'All shortcuts'}</small>
                 </button>
-              </div>
-            )}
+                </div>,
+                document.body
+              )}
           </div>
         </nav>
 
@@ -887,22 +931,22 @@ export function App() {
             <div className="saved-lists">
               {bookmarks.length > 0 && (
                 <>
-                  <div className="saved-head"><Bookmark size={13} /> Bookmarks</div>
+                  <div className="saved-head"><Bookmark size={13} /> {lang === 'hi' ? 'बुकमार्क' : 'Bookmarks'}</div>
                   {bookmarks.slice(0, 6).map((item) => (
                     <button key={`b-${item.kind}-${item.id}`} type="button" className="search-hit" onClick={() => openSaved(item)}>
                       <strong>{savedTitle(item)}</strong>
-                      <span>{item.kind === 'joint' ? 'Joint' : 'Structure'} · bookmarked</span>
+                      <span>{item.kind === 'joint' ? (lang === 'hi' ? 'जोड़' : 'Joint') : (lang === 'hi' ? 'संरचना' : 'Structure')} · {lang === 'hi' ? 'बुकमार्क' : 'bookmarked'}</span>
                     </button>
                   ))}
                 </>
               )}
               {recents.length > 0 && (
                 <>
-                  <div className="saved-head"><History size={13} /> Recent</div>
+                  <div className="saved-head"><History size={13} /> {lang === 'hi' ? 'हाल के' : 'Recent'}</div>
                   {recents.slice(0, 6).map((item) => (
                     <button key={`r-${item.kind}-${item.id}`} type="button" className="search-hit" onClick={() => openSaved(item)}>
                       <strong>{savedTitle(item)}</strong>
-                      <span>{item.kind === 'joint' ? 'Joint' : 'Structure'} · recent</span>
+                      <span>{item.kind === 'joint' ? (lang === 'hi' ? 'जोड़' : 'Joint') : (lang === 'hi' ? 'संरचना' : 'Structure')} · {lang === 'hi' ? 'हाल का' : 'recent'}</span>
                     </button>
                   ))}
                 </>
@@ -990,13 +1034,13 @@ export function App() {
         onReportError={handleReportError}
       />
 
-      <div className="camera-bar panel-glass" role="toolbar" aria-label="Camera controls">
+      <div className="camera-bar panel-glass" role="toolbar" aria-label={lang === 'hi' ? 'कैमरा नियंत्रण' : 'Camera controls'}>
         {(['three-quarter', 'front', 'side', 'back'] as CameraView[]).map((v) => (
           <button
             key={v}
             type="button"
             className={`cam-btn ${view === v ? 'is-active' : ''}`}
-            aria-label={`${v} camera view`}
+            aria-label={`${v === 'three-quarter' ? '3/4' : v} ${lang === 'hi' ? 'कैमरा दृश्य' : 'camera view'}`}
             onClick={() => {
               setView(v);
               setAutoRotate(false);
@@ -1004,10 +1048,10 @@ export function App() {
             }}
           >
             <span className="desktop-only">
-              {v === 'three-quarter' ? '3/4' : v.charAt(0).toUpperCase() + v.slice(1)}
+              {v === 'three-quarter' ? '3/4' : lang === 'hi' ? (v === 'front' ? 'सामने' : v === 'side' ? 'बगल' : 'पीछे') : v.charAt(0).toUpperCase() + v.slice(1)}
             </span>
             <span className="mobile-only">
-              {v === 'three-quarter' ? '3/4' : v.charAt(0).toUpperCase()}
+              {v === 'three-quarter' ? '3/4' : lang === 'hi' ? (v === 'front' ? 'सा' : v === 'side' ? 'ब' : 'पी') : v.charAt(0).toUpperCase()}
             </span>
           </button>
         ))}
@@ -1016,7 +1060,7 @@ export function App() {
           type="button"
           className="cam-btn"
           onClick={() => viewerRef.current?.zoomBy(0.8)}
-          aria-label="Zoom in" title="Zoom in"
+          aria-label={lang === 'hi' ? 'ज़ूम इन' : 'Zoom in'} title={lang === 'hi' ? 'ज़ूम इन' : 'Zoom in'}
         >
           <ZoomIn size={16} />
         </button>
@@ -1024,7 +1068,7 @@ export function App() {
           type="button"
           className="cam-btn"
           onClick={() => viewerRef.current?.zoomBy(1.25)}
-          aria-label="Zoom out" title="Zoom out"
+          aria-label={lang === 'hi' ? 'ज़ूम आउट' : 'Zoom out'} title={lang === 'hi' ? 'ज़ूम आउट' : 'Zoom out'}
         >
           <ZoomOut size={16} />
         </button>
@@ -1032,7 +1076,7 @@ export function App() {
           type="button"
           className={`cam-btn ${autoRotate ? 'is-active' : ''}`}
           onClick={() => setAutoRotate((r) => !r)}
-          aria-label={autoRotate ? 'Pause auto-rotate' : 'Auto-rotate'}
+          aria-label={autoRotate ? (lang === 'hi' ? 'ऑटो-रोटेट रोकें' : 'Pause auto-rotate') : (lang === 'hi' ? 'ऑटो-रोटेट' : 'Auto-rotate')}
         >
           {autoRotate ? <Pause size={16} /> : <RotateCw size={16} />}
         </button>
@@ -1040,12 +1084,12 @@ export function App() {
           type="button"
           className={`cam-btn ${showPins ? 'is-active' : ''}`}
           onClick={() => setShowPins((v) => !v)}
-          aria-label={showPins ? 'Hide joint labels' : 'Show joint labels'}
+          aria-label={showPins ? (lang === 'hi' ? 'जोड़ लेबल छिपाएं' : 'Hide joint labels') : (lang === 'hi' ? 'जोड़ लेबल दिखाएं' : 'Show joint labels')}
           aria-pressed={showPins}
         >
           <Tag size={16} />
         </button>
-        <button type="button" className="cam-btn" onClick={handleScreenshot} aria-label="Save screenshot PNG" title="Save screenshot">
+        <button type="button" className="cam-btn" onClick={handleScreenshot} aria-label={lang === 'hi' ? 'स्क्रीनशॉट सेव करें' : 'Save screenshot PNG'} title={lang === 'hi' ? 'स्क्रीनशॉट सेव करें' : 'Save screenshot'}>
           <Camera size={16} />
         </button>
         <button type="button" className="cam-btn" onClick={handleReset} aria-label={t.reset}>
@@ -1058,7 +1102,7 @@ export function App() {
         <div className="loading-toast panel-glass" role="status" aria-live="polite">
           <Activity size={15} />
           <span>
-            Loading{' '}
+            {lang === 'hi' ? 'लोड हो रहा है' : 'Loading'}{' '}
             {loadingLayers
               .map((l) =>
                 loadProgress[l] !== undefined ? `${l} ${Math.round(loadProgress[l]! * 100)}%` : l
@@ -1083,7 +1127,7 @@ export function App() {
       {!manifest && !loadError && (
         <div className="loading-toast panel-glass" role="status" aria-live="polite">
           <Activity size={15} />
-          <span>Loading anatomy atlas…</span>
+          <span>{lang === 'hi' ? 'एनाटॉमी एटलस लोड हो रहा है…' : 'Loading anatomy atlas…'}</span>
           <span className="load-bar" aria-hidden="true"><span style={{ width: '35%' }} /></span>
         </div>
       )}
@@ -1116,18 +1160,18 @@ export function App() {
         </div>
       )}
 
-      {!hintDismissed && manifest && !selection && (
-        <div className="welcome-card panel-glass" role="note" aria-label="Getting started">
+      {!hintDismissed && !selection && !quizOpen && tourIndex === null && (
+        <div className="welcome-card panel-glass" role="note" aria-label={lang === 'hi' ? 'शुरुआत' : 'Getting started'}>
           <div className="welcome-head">
             <img className="hint-logo" src="/logo-mark.svg" alt="" aria-hidden="true" width={28} height={28} />
             <strong>{lang === 'hi' ? 'शुरू करें' : 'New here?'}</strong>
             <button
               type="button"
               className="icon-btn welcome-close"
-              aria-label="Dismiss welcome"
+              aria-label={lang === 'hi' ? 'स्वागत बंद करें' : 'Dismiss welcome'}
               onClick={() => {
                 setHintDismissed(true);
-                writeStored('hint-dismissed', true);
+                writeStored('welcome-v2-dismissed', true);
               }}
             >
               <X size={15} />

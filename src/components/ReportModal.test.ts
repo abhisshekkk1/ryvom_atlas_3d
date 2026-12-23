@@ -5,7 +5,7 @@ const ctx = {
   name: 'Biceps brachii (biceps-brachii)',
   mode: 'trainer',
   lang: 'en',
-  pageUrl: 'https://atlas.ryvom.in/?mode=trainer&structure=biceps-brachii'
+  pageUrl: 'https://www.ryvom.in/?mode=trainer&structure=biceps-brachii'
 };
 
 describe('report modal helpers', () => {

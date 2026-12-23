@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://atlas.ryvom.in/sitemap.xml
+Sitemap: https://www.ryvom.in/sitemap.xml
