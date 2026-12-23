@@ -41,3 +41,15 @@ export function trackEvent(event: string, id?: string): void {
 export function pushRecent(list: SavedItemRef[], item: SavedItemRef, cap = 8): SavedItemRef[] {
   return [item, ...list.filter((x) => !(x.kind === item.kind && x.id === item.id))].slice(0, cap);
 }
+
+export type ThemePref = 'light' | 'dark' | 'auto';
+export type ResolvedTheme = 'light' | 'dark';
+
+/** Light -> Dark -> Auto -> Light. */
+export function nextThemePref(pref: ThemePref): ThemePref {
+  return pref === 'light' ? 'dark' : pref === 'dark' ? 'auto' : 'light';
+}
+
+export function resolveTheme(pref: ThemePref, systemDark: boolean): ResolvedTheme {
+  return pref === 'auto' ? (systemDark ? 'dark' : 'light') : pref;
+}

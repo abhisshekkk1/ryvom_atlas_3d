@@ -46,11 +46,14 @@ import { getHiUiString, getStructureTitle } from './i18n/localize';
 import { UI_STRINGS, type LangCode } from './i18n/strings';
 import { AtlasViewer } from './engine/AtlasViewer';
 import {
+  nextThemePref,
   pushRecent,
   readStored,
+  resolveTheme,
   trackEvent,
   writeStored,
-  type SavedItemRef
+  type SavedItemRef,
+  type ThemePref
 } from './utils/appState';
 import {
   buildPatternIndex,
@@ -151,7 +154,7 @@ export function App() {
   const [loadProgress, setLoadProgress] = useState<Partial<Record<LayerId, number>>>({});
   // Theme preference: Light / Dark / Auto (system). Existing saved
   // light/dark choice is honoured; new users default to Auto.
-  const [themePref, setThemePref] = useState<'light' | 'dark' | 'auto'>(() => {
+  const [themePref, setThemePref] = useState<ThemePref>(() => {
     const savedPref = readStored<'light' | 'dark' | 'auto' | null>('theme-pref', null);
     if (savedPref) return savedPref;
     const legacy = readStored<'light' | 'dark' | null>('theme', null);
@@ -162,10 +165,9 @@ export function App() {
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches)
   );
-  const theme: 'light' | 'dark' =
-    themePref === 'auto' ? (systemDark ? 'dark' : 'light') : themePref;
+  const theme = resolveTheme(themePref, systemDark);
   const cycleTheme = useCallback(() => {
-    setThemePref((prev) => (prev === 'light' ? 'dark' : prev === 'dark' ? 'auto' : 'light'));
+    setThemePref((prev) => nextThemePref(prev));
   }, []);
   const [showPins, setShowPins] = useState(() => readStored<boolean>('showPins', true));
   const [hintDismissed, setHintDismissed] = useState(() => readStored<boolean>('hint-dismissed', false));

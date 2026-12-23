@@ -174,7 +174,7 @@ export function DetailPanel({
         <span>{expanded ? 'Collapse' : 'Expand'}</span>
       </button>
       <div className="detail-top">
-        <div className="detail-title-group">
+        <div className="detail-head-row">
           <div className="eyebrow">
             {selection.kind === 'structure'
               ? `${getCategoryLabel(selection.structure.category, lang)} · ${getRegionLabel(selection.structure.region, lang)}`
@@ -182,26 +182,6 @@ export function DetailPanel({
                 ? `${getCategoryLabel('joint', lang)} · ${selection.joint.jointType.toUpperCase()}`
                 : `3D · ${selection.node.layer.toUpperCase()}`}
           </div>
-          <h2>
-            {selection.kind === 'structure'
-              ? getStructureTitle(selection.structure.id, selection.structure.name, lang)
-              : selection.kind === 'joint'
-                ? getStructureTitle(selection.joint.id, selection.joint.name, lang)
-                : formatMeshDisplayName(selection.node.nodeName).label}
-          </h2>
-          {selection.kind === 'structure' && selection.structure.latinName && (
-            <div className="latin-sub">{selection.structure.latinName}</div>
-          )}
-          {selection.kind !== 'raw-mesh' && selection.clickedNodeName && (
-            <div className="clicked-part">
-              Selected mesh: {formatMeshDisplayName(selection.clickedNodeName).label}
-              {formatMeshDisplayName(selection.clickedNodeName).sideLabel
-                ? ` (${formatMeshDisplayName(selection.clickedNodeName).sideLabel})`
-                : ''}
-            </div>
-          )}
-        </div>
-
         <div className="detail-top-btns">
           <button
             type="button"
@@ -243,6 +223,27 @@ export function DetailPanel({
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close panel">
             <X size={18} />
           </button>
+        </div>
+        </div>
+        <div className="detail-title-group">
+          <h2>
+            {selection.kind === 'structure'
+              ? getStructureTitle(selection.structure.id, selection.structure.name, lang)
+              : selection.kind === 'joint'
+                ? getStructureTitle(selection.joint.id, selection.joint.name, lang)
+                : formatMeshDisplayName(selection.node.nodeName).label}
+          </h2>
+          {selection.kind === 'structure' && selection.structure.latinName && (
+            <div className="latin-sub">{selection.structure.latinName}</div>
+          )}
+          {selection.kind !== 'raw-mesh' && selection.clickedNodeName && (
+            <div className="clicked-part">
+              Selected mesh: {formatMeshDisplayName(selection.clickedNodeName).label}
+              {formatMeshDisplayName(selection.clickedNodeName).sideLabel
+                ? ` (${formatMeshDisplayName(selection.clickedNodeName).sideLabel})`
+                : ''}
+            </div>
+          )}
         </div>
       </div>
 
