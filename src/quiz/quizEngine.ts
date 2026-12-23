@@ -1,4 +1,7 @@
 import type { ExerciseRecord, QuizQuestion, RegionId, StructureRecord } from '../types/anatomy';
+import { DAILY_EPOCH, dailyDayNumber, istDateKey } from '../utils/dailyDate';
+
+export { DAILY_EPOCH, dailyDayNumber, istDateKey };
 
 /**
  * Pure quiz engine: question generation from the atlas's own data,
@@ -105,17 +108,6 @@ export function shuffle<T>(items: T[], rng: () => number): T[] {
 }
 
 /* ---------------- IST dates (user's day) ---------------- */
-
-/** YYYY-MM-DD in Asia/Kolkata, regardless of the device timezone. */
-export function istDateKey(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(now);
-  return parts; // en-CA gives YYYY-MM-DD
-}
 
 /** Date keys for the `count` days before `fromKey` (exclusive), newest first. */
 export function pastDateKeys(fromKey: string, count: number): string[] {
@@ -599,19 +591,9 @@ export function finishAttempt(
 
 /* ---------------- Daily Body Quiz: day number, share, percentile ---------------- */
 
-/** Day #1 of the Daily Body Quiz (IST). Archive reaches back to here. */
-export const DAILY_EPOCH = '2026-11-24';
 export const DAILY_QUESTION_COUNT = 5;
 /** Correct + faster than this = 🟩 in the share grid; correct slower = 🟨. */
 export const FAST_ANSWER_MS = 8000;
-
-export function dailyDayNumber(dateKey: string): number {
-  const toMs = (k: string) => {
-    const [y, m, d] = k.split('-').map(Number);
-    return Date.UTC(y, m - 1, d);
-  };
-  return Math.round((toMs(dateKey) - toMs(DAILY_EPOCH)) / 86400000) + 1;
-}
 
 export function correctCount(attempt: DailyAttempt): number {
   return attempt.answers.filter((a) => a.correct).length;

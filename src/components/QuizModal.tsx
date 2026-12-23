@@ -29,8 +29,12 @@ export interface QuizTapArm {
   targetId: string;
 }
 
+/** Screen the quiz opens on (popup deep-links: daily home or leaderboard). */
+export type QuizInitialScreen = 'home' | 'leaderboard';
+
 interface Props {
   open: boolean;
+  initialScreen?: QuizInitialScreen;
   lang: LangCode;
   muscles: StructureRecord[];
   exercises: ExerciseRecord[];
@@ -139,7 +143,8 @@ function fmtDate(dateKey: string, lang: LangCode): string {
 }
 
 export function QuizModal({
-  open, lang, muscles, exercises, curated, tapResult, onArmTap, onHintFrame, onInspectTarget, onClose
+  open, initialScreen = 'home', lang, muscles, exercises, curated, tapResult,
+  onArmTap, onHintFrame, onInspectTarget, onClose
 }: Props) {
   const t = L[lang];
   const trapRef = useFocusTrap<HTMLElement>(open);
@@ -161,6 +166,12 @@ export function QuizModal({
   runRef.current = run;
   const feedbackRef = useRef<Feedback | null>(null);
   feedbackRef.current = feedback;
+
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpenRef.current) setScreen(initialScreen);
+    wasOpenRef.current = open;
+  }, [open, initialScreen]);
 
   const todayKey = istDateKey();
   const pools = useMemo(

@@ -20,11 +20,13 @@ import {
   Moon,
   MoreHorizontal,
   Pause,
+  Play,
   RotateCcw,
   RotateCw,
   Search,
   Sun,
   Tag,
+  Trophy,
   X,
   ZoomIn,
   ZoomOut
@@ -32,7 +34,7 @@ import {
 import { SceneCanvas } from './components/SceneCanvas';
 import { LayersDrawer } from './components/LayersDrawer';
 import { DetailPanel } from './components/DetailPanel';
-import type { QuizTapArm, QuizTapResult } from './components/QuizModal';
+import type { QuizInitialScreen, QuizTapArm, QuizTapResult } from './components/QuizModal';
 import type { PaletteItem } from './components/CommandPalette';
 
 // Heavy dialogs are code-split; deep links still open them via Suspense.
@@ -48,6 +50,7 @@ import type { ReportContext } from './components/ReportModal';
 import { getHiUiString, getStructureTitle, loadHindi } from './i18n/localize';
 import { UI_STRINGS, type LangCode } from './i18n/strings';
 import { AtlasViewer } from './engine/AtlasViewer';
+import { dailyDayNumber, istDateKey } from './utils/dailyDate';
 import {
   nextThemePref,
   pushRecent,
@@ -189,6 +192,40 @@ export function App() {
   const [compareOpen, setCompareOpen] = useState(Boolean(initialConfig.comparePair));
   const [comparePair, setComparePair] = useState<[string, string] | null>(initialConfig.comparePair);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [quizInitialScreen, setQuizInitialScreen] = useState<QuizInitialScreen>('home');
+  // Daily-quiz popup: appears ~1.2s after load, only while today's daily
+  // is unplayed, and stays dismissed for the rest of the IST day.
+  const quizTodayKey = useMemo(() => istDateKey(), []);
+  const [quizPopupReady, setQuizPopupReady] = useState(false);
+  const [quizPopupDismissedDate, setQuizPopupDismissedDate] = useState<string | null>(
+    () => readStored<string | null>('quiz-popup-dismissed-date', null)
+  );
+  const [quizDailyState, setQuizDailyState] = useState<'not-started' | 'in-progress' | 'done'>(() => {
+    const attempts = readStored<Record<string, { status?: string }>>('quiz-daily-v1', {});
+    const status = attempts[istDateKey()]?.status;
+    return status === 'done' ? 'done' : status === 'in-progress' ? 'in-progress' : 'not-started';
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuizPopupReady(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+  // Re-check after the quiz closes: playing today's daily must retire the popup.
+  useEffect(() => {
+    if (quizOpen) return;
+    const attempts = readStored<Record<string, { status?: string }>>('quiz-daily-v1', {});
+    const status = attempts[quizTodayKey]?.status;
+    setQuizDailyState(status === 'done' ? 'done' : status === 'in-progress' ? 'in-progress' : 'not-started');
+  }, [quizOpen, quizTodayKey]);
+  const dismissQuizPopup = useCallback(() => {
+    setQuizPopupDismissedDate(quizTodayKey);
+    writeStored('quiz-popup-dismissed-date', quizTodayKey);
+  }, [quizTodayKey]);
+  const openQuiz = useCallback((screen: QuizInitialScreen) => {
+    setQuizInitialScreen(screen);
+    setQuizOpen(true);
+    setSearchOpen(false);
+    setLayersOpen(false);
+  }, []);
   // QuizModal owns quiz state; App only arms the 3D tap interceptor.
   const [quizTapArm, setQuizTapArm] = useState<QuizTapArm | null>(null);
   const [quizTapResult, setQuizTapResult] = useState<QuizTapResult | null>(null);
@@ -694,13 +731,30 @@ export function App() {
       })),
       { id: 'act-tour', title: 'Start joint tour', subtitle: 'Guided tour of 7 joints', kind: 'Action' as const, run: startTour },
       { id: 'act-finder', title: 'Exercise finder', subtitle: 'Filter 39 exercises', kind: 'Action' as const, run: () => setFinderOpen(true) },
-      { id: 'act-quiz', title: 'Open quiz', subtitle: 'Anatomy quiz', kind: 'Action' as const, run: () => setQuizOpen(true) },
+      { id: 'act-quiz', title: 'Open quiz', subtitle: 'Anatomy quiz', kind: 'Action' as const, run: () => openQuiz('home') },
       { id: 'act-theme', title: 'Theme: Light / Dark / Auto', subtitle: `Current: ${themePref}`, kind: 'Action' as const, run: () => cycleTheme() },
       { id: 'act-shot', title: 'Save screenshot', subtitle: 'Download PNG of current view', kind: 'Action' as const, run: handleScreenshot },
       { id: 'act-shortcuts', title: 'Keyboard shortcuts', subtitle: 'All shortcuts', kind: 'Action' as const, run: () => setShortcutsOpen(true) }
     ],
-    [allStructures, exercises, handleScreenshot, handleSelectJointId, handleSelectStructureId, joints, lang, startTour]
+    [allStructures, exercises, handleScreenshot, handleSelectJointId, handleSelectStructureId, joints, lang, openQuiz, startTour]
   );
+
+  const quizPopupVisible =
+    quizPopupReady &&
+    quizPopupDismissedDate !== quizTodayKey &&
+    quizDailyState !== 'done' &&
+    !selection && !quizOpen && tourIndex === null &&
+    !layersOpen && !searchOpen && !moreOpen && !creditsOpen && !evidenceOpen &&
+    !compareOpen && !paletteOpen && !finderOpen && !shortcutsOpen &&
+    reportContext === null;
+  useEffect(() => {
+    if (!quizPopupVisible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismissQuizPopup();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quizPopupVisible, dismissQuizPopup]);
 
   return (
     <div className="app-shell" data-theme={theme} data-mode={mode}>
@@ -791,7 +845,7 @@ export function App() {
           <button
             type="button"
             className={`nav-pill ${quizOpen ? 'is-active' : ''}`}
-            onClick={() => { setQuizOpen(true); setSearchOpen(false); setLayersOpen(false); setMoreOpen(false); }}
+            onClick={() => { openQuiz('home'); setMoreOpen(false); }}
             aria-label={t.quizBtn}
           >
             <HelpCircle size={17} />
@@ -1160,7 +1214,7 @@ export function App() {
         </div>
       )}
 
-      {!hintDismissed && !selection && !quizOpen && tourIndex === null &&
+      {!hintDismissed && !quizPopupVisible && !selection && !quizOpen && tourIndex === null &&
         !layersOpen && !searchOpen && !moreOpen && !creditsOpen && !evidenceOpen &&
         !compareOpen && !paletteOpen && !finderOpen && !shortcutsOpen &&
         reportContext === null && (
@@ -1188,8 +1242,61 @@ export function App() {
             <button type="button" className="starter-chip" onClick={() => handleSelectStructureId('biceps-brachii')}>
               {lang === 'hi' ? 'बाइसेप्स देखें' : 'Try: Biceps'}
             </button>
-            <button type="button" className="starter-chip" onClick={() => setQuizOpen(true)}>
+            <button type="button" className="starter-chip" onClick={() => openQuiz('home')}>
               {lang === 'hi' ? 'क्विज़ लें' : 'Take the quiz'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {quizPopupVisible && (
+        <div
+          className="quiz-popup panel-glass"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="quiz-popup-title"
+          aria-describedby="quiz-popup-desc"
+        >
+          <div className="quiz-popup-head">
+            <span className="quiz-popup-badge" aria-hidden="true">🏆</span>
+            <strong id="quiz-popup-title">
+              {lang === 'hi' ? 'रोज़ का Body Quiz आ गया है!' : 'Daily Body Quiz is live!'}
+            </strong>
+            <button
+              type="button"
+              className="icon-btn quiz-popup-close"
+              aria-label={lang === 'hi' ? 'क्विज़ पॉपअप बंद करें' : 'Dismiss quiz popup'}
+              onClick={dismissQuizPopup}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <p id="quiz-popup-desc">
+            {lang === 'hi'
+              ? `क्विज़ #${dailyDayNumber(quizTodayKey)} · 5 सवाल · 1 मौका · अंक कमाएँ और लीडरबोर्ड में आगे बढ़ें`
+              : `Quiz #${dailyDayNumber(quizTodayKey)} · 5 questions · 1 attempt · earn points & climb the leaderboard`}
+          </p>
+          <div className="quiz-popup-actions">
+            <button
+              type="button"
+              className="quiz-popup-play"
+              onClick={() => { dismissQuizPopup(); openQuiz('home'); }}
+            >
+              <Play size={15} aria-hidden="true" />
+              {quizDailyState === 'in-progress'
+                ? (lang === 'hi' ? 'आज का क्विज़ जारी रखें' : "Resume today's quiz")
+                : (lang === 'hi' ? 'आज का क्विज़ खेलें' : "Play today's quiz")}
+            </button>
+            <button
+              type="button"
+              className="quiz-popup-board"
+              onClick={() => { dismissQuizPopup(); openQuiz('leaderboard'); }}
+            >
+              <Trophy size={15} aria-hidden="true" />
+              {lang === 'hi' ? 'लीडरबोर्ड देखें' : 'See leaderboard'}
+            </button>
+            <button type="button" className="quiz-popup-later" onClick={dismissQuizPopup}>
+              {lang === 'hi' ? 'बाद में' : 'Later'}
             </button>
           </div>
         </div>
@@ -1263,6 +1370,7 @@ export function App() {
 
       <QuizModal
         open={quizOpen}
+        initialScreen={quizInitialScreen}
         lang={lang}
         muscles={muscles}
         exercises={exercises}

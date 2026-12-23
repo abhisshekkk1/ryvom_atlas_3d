@@ -2211,3 +2211,46 @@ html[data-theme='dark'] body,
   .quiz-play-btn, .quiz-mode-card { transition: none; }
   .quiz-play-btn:hover, .quiz-mode-card:hover { transform: none; }
 }
+
+/* ===== Daily Body Quiz popup (2026-12-24) ===== */
+.quiz-popup {
+  position: absolute; right: 16px; bottom: 84px; z-index: 35;
+  width: min(360px, calc(100vw - 32px)); padding: 14px 16px;
+  animation: quiz-popup-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes quiz-popup-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.quiz-popup-head { display: flex; align-items: center; gap: 8px; }
+.quiz-popup-head strong { flex: 1; font-size: 15px; line-height: 1.3; }
+.quiz-popup-badge { font-size: 20px; line-height: 1; }
+.quiz-popup-close { min-width: 44px; min-height: 44px; margin: -8px -10px -8px 0; }
+.quiz-popup p { margin: 6px 0 12px; color: var(--ink-muted); font-size: 13.5px; line-height: 1.45; }
+.quiz-popup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.quiz-popup-actions button {
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 600; font-size: 13.5px;
+  transition: transform 120ms ease-out, background 120ms ease-out;
+}
+.quiz-popup-actions button:active { transform: scale(0.97); }
+.quiz-popup-play { background: var(--accent); color: #fff; }
+.quiz-popup-play:hover { background: var(--accent-strong); }
+.quiz-popup-board { background: var(--accent-soft); color: var(--accent-strong); border: 1px solid var(--border); }
+.quiz-popup-board:hover { background: var(--accent); color: #fff; }
+.quiz-popup-later { color: var(--ink-muted); }
+.quiz-popup-later:hover { color: var(--ink); background: var(--accent-soft); }
+@media (max-width: 767px) {
+  /* Bottom-sheet style above the camera bar, like the welcome card. */
+  .quiz-popup { left: 10px; right: 10px; width: auto; bottom: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-popup { animation: none; }
+  .quiz-popup-actions button { transition: none; }
+  .quiz-popup-actions button:active { transform: none; }
+}
+/* Dark accent is a light sky blue: white text on it fails contrast. */
+[data-theme='dark'] .quiz-popup-play { background: #0284c7; color: #fff; }
+[data-theme='dark'] .quiz-popup-play:hover { background: #0369a1; }
+[data-theme='dark'] .quiz-popup-board:hover { background: #0284c7; color: #fff; }
