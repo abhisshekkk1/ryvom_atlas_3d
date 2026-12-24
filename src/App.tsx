@@ -24,6 +24,7 @@ import {
   RotateCcw,
   RotateCw,
   Search,
+  Shield,
   Sun,
   Tag,
   Trophy,
@@ -957,6 +958,14 @@ export function App() {
                   <Keyboard size={16} /> {t.shortcutsBtn}
                   <small>{lang === 'hi' ? 'सभी शॉर्टकट' : 'All shortcuts'}</small>
                 </button>
+                <a role="menuitem" href="/privacy">
+                  <Shield size={16} /> {lang === 'hi' ? 'गोपनीयता नीति' : 'Privacy Policy'}
+                  <small>{lang === 'hi' ? 'आपका डेटा आपके डिवाइस पर' : 'Your data stays on your device'}</small>
+                </a>
+                <a role="menuitem" href="/terms">
+                  <Info size={16} /> {lang === 'hi' ? 'उपयोग की शर्तें' : 'Terms of Use'}
+                  <small>{lang === 'hi' ? 'केवल शिक्षा के लिए' : 'Educational use only'}</small>
+                </a>
                 </div>,
                 document.body
               )}

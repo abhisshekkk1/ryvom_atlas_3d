@@ -1,0 +1,6 @@
+# Ryvom Atlas ads.txt
+# Google AdSense publisher ID not added yet. Do not invent one.
+# After AdSense approval, replace the commented line below with the real
+# publisher ID from the AdSense account (format: pub- followed by 16 digits),
+# remove the leading "# ", and keep this file at https://www.ryvom.in/ads.txt
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

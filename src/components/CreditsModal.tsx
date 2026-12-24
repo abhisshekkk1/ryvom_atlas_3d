@@ -234,6 +234,20 @@ export function CreditsModal({ open, manifest, lang = 'en', onClose }: Props) {
           </section>
 
           <section className="credits-section">
+            <h3>{hi ? 'गोपनीयता और शर्तें' : 'Privacy & Terms'}</h3>
+            <p>
+              {hi
+                ? 'कोई अकाउंट नहीं चाहिए। क्विज़ अंक और बुकमार्क केवल आपके ब्राउज़र में रहते हैं।'
+                : 'No account is needed. Quiz points and bookmarks stay only in your browser.'}
+            </p>
+            <div className="link-row">
+              <a href="/about">{hi ? 'About पृष्ठ' : 'About page'}</a>
+              <a href="/privacy">{hi ? 'गोपनीयता नीति' : 'Privacy Policy'}</a>
+              <a href="/terms">{hi ? 'उपयोग की शर्तें' : 'Terms of Use'}</a>
+            </div>
+          </section>
+
+          <section className="credits-section">
             <h3>Reference Scope &amp; Limitations</h3>
             <p>
               The 3D mesh depicts an adult male reference anatomy and does not capture individual

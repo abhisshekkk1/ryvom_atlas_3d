@@ -2050,12 +2050,12 @@ html[data-theme='dark'] body,
   animation: more-in 160ms ease-out;
 }
 @keyframes more-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.more-menu button {
+.more-menu button, .more-menu a { color: inherit; text-decoration: none;
   display: grid; grid-template-columns: 20px 1fr auto; column-gap: 10px; row-gap: 2px; align-items: center;
   text-align: left; padding: 10px 12px; border-radius: 10px; min-height: 48px; font-weight: 600;
 }
-.more-menu button:hover, .more-menu button:focus-visible { background: var(--accent-soft); }
-.more-menu button small { grid-column: 2 / -1; font-weight: 400; color: var(--ink-muted); font-size: 12px; }
+.more-menu button:hover, .more-menu button:focus-visible, .more-menu a:hover, .more-menu a:focus-visible { background: var(--accent-soft); }
+.more-menu button small, .more-menu a small { grid-column: 2 / -1; font-weight: 400; color: var(--ink-muted); font-size: 12px; }
 .more-menu kbd { grid-column: 3; grid-row: 1; justify-self: end; margin-left: 8px; font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
 .welcome-card {
   position: absolute; left: 16px; bottom: 84px; z-index: 30;
