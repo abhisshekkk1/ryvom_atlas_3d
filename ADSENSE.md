@@ -1,7 +1,17 @@
 # Google AdSense setup for Ryvom Atlas
 
-Site prepared for approval on 24 December 2026. No publisher ID has been
-invented or added. Ads are **not** live yet.
+Status update 24 December 2026: the owner's AdSense for YouTube account was
+upgraded to website AdSense, site ryvom.in added (status: Requires review),
+and the real verification code snippet is now placed. Publisher ID
+`ca-pub-3271122566769889` is wired into `index.html` and the static
+`/about`, `/privacy`, `/terms` page heads; `public/ads.txt` carries the real
+DIRECT line; `vercel.json` CSP now allows the Google ad domains listed below.
+Ads will not serve until Google approves the site.
+
+Next steps: deploy, then in AdSense click verify / request review. Owner
+still needs to complete payments information in AdSense when prompted
+(identity/address verification and bank details are owner-only tasks).
+Approval usually takes a few days to a few weeks.
 
 Already done in this repo:
 
@@ -10,9 +20,8 @@ Already done in this repo:
   routes in `vercel.json`), linked from the About modal and More menu.
 - `public/sitemap.xml` lists `/`, `/about`, `/privacy`, `/terms`;
   `public/robots.txt` allows crawling and points to the sitemap.
-- `public/ads.txt` exists with a commented placeholder line ready for the
-  real publisher ID.
-- `index.html` has a commented AdSense script slot in `<head>`.
+- `public/ads.txt` carries the real DIRECT line for the publisher ID above.
+- `index.html` and static page heads carry the real AdSense script.
 - Privacy Policy already discloses future Google AdSense cookies, opt-out via
   Google Ads Settings, and future affiliate links.
 
@@ -45,11 +54,8 @@ Already done in this repo:
 
 ## CSP decision (important)
 
-The current CSP in `vercel.json` intentionally does **not** allow Google ad
-domains yet. Justification: no ad script is loaded, so allowing ad domains
-now would weaken the security posture for zero benefit and could mask real
-CSP violations. Add these allowances only in the same commit that enables
-the real AdSense script, then re-test:
+The CSP in `vercel.json` now allows the Google ad domains below, added in
+the same change that enabled the real AdSense script. Allowances in place:
 
 - `script-src`: add
   `https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://adservice.google.com`
