@@ -7,8 +7,14 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  AtSign,
+  Briefcase,
   Compass,
   Dumbbell,
+  Link2,
+  Mail,
+  MessageCircle,
+  Send,
   Keyboard,
   FlaskConical,
   HelpCircle,
@@ -24,6 +30,7 @@ import {
   RotateCcw,
   RotateCw,
   Search,
+  Share2,
   Shield,
   Sun,
   Tag,
@@ -575,7 +582,7 @@ export function App() {
   }, []);
 
   // URL deep linking (Phase 1 foundation, expanded in Phase 7)
-  const handleCopyShareLink = useCallback(() => {
+  const buildShareUrl = useCallback(() => {
     const params = new URLSearchParams();
     params.set('m', mode);
     params.set('lang', lang);
@@ -583,11 +590,91 @@ export function App() {
     params.set('l', activeLayers.join(','));
     if (selection?.kind === 'structure') params.set('s', selection.structure.id);
     else if (selection?.kind === 'joint') params.set('j', selection.joint.id);
-    const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     window.history.replaceState(null, '', `?${params.toString()}`);
-    void navigator.clipboard?.writeText(url).catch(() => {});
+    return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+  }, [lang, layers, mode, selection]);
+
+  const handleCopyShareLink = useCallback(() => {
+    void navigator.clipboard?.writeText(buildShareUrl()).catch(() => {});
     showToast(UI_STRINGS[lang].copied);
-  }, [lang, layers, mode, selection, showToast]);
+  }, [buildShareUrl, lang, showToast]);
+
+  // Site share menu: copy link always first, then platform share URLs,
+  // plus the native share sheet as "More apps…" when available. A selected
+  // structure/joint shares its deep link; otherwise the plain site URL so
+  // link previews stay clean.
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareMenuRef = useRef<HTMLDivElement | null>(null);
+  const [sharePos, setSharePos] = useState<{ top: number; right: number }>({ top: 64, right: 12 });
+  const shareData = useCallback(() => {
+    const selectedName =
+      selection?.kind === 'structure'
+        ? getStructureTitle(selection.structure.id, selection.structure.name, lang)
+        : selection?.kind === 'joint'
+          ? getStructureTitle(selection.joint.id, selection.joint.name, lang)
+          : null;
+    const url = selectedName ? buildShareUrl() : 'https://www.ryvom.in';
+    const text = selectedName
+      ? lang === 'hi'
+        ? `${selectedName} को 3D में देखें — Ryvom Atlas पर, मुफ़्त, हिंदी/English:`
+        : `See ${selectedName} in 3D on Ryvom Atlas — free, English/Hindi:`
+      : lang === 'hi'
+        ? '3D body को छुओ, मांसपेशी समझो, सही एक्सरसाइज़ सीखो। मुफ़्त, हिंदी/English:'
+        : 'Tap the 3D body, understand the muscle, learn the right exercise. Free, English/Hindi:';
+    return { title: 'Ryvom Atlas — 3D Anatomy & Training', text, url };
+  }, [buildShareUrl, lang, selection]);
+
+  const [sharePayload, setSharePayload] = useState<{ title: string; text: string; url: string } | null>(null);
+  const toggleShare = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setSharePos({
+      top: Math.round(r.bottom + 8),
+      right: Math.max(8, Math.round(window.innerWidth - r.right))
+    });
+    setSharePayload(shareData());
+    setShareOpen((open) => !open);
+  }, [shareData]);
+
+  useEffect(() => {
+    if (!shareOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (shareMenuRef.current?.contains(e.target as Node)) return;
+      if ((e.target as HTMLElement).closest('[data-share-btn]')) return;
+      setShareOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShareOpen(false);
+    };
+    const onResize = () => setShareOpen(false);
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [shareOpen]);
+
+  const copyShareLink = useCallback(async () => {
+    const { url } = sharePayload ?? shareData();
+    setShareOpen(false);
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(lang === 'hi' ? 'लिंक कॉपी हो गया! कहीं भी शेयर करें।' : 'Link copied! Share it anywhere.');
+    } catch {
+      showToast(url);
+    }
+  }, [lang, shareData, sharePayload, showToast]);
+
+  const nativeShare = useCallback(async () => {
+    setShareOpen(false);
+    try {
+      await navigator.share(sharePayload ?? shareData());
+    } catch {
+      // user dismissed the sheet
+    }
+  }, [shareData, sharePayload]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -903,6 +990,18 @@ export function App() {
             <Info size={17} />
             <span className="nav-optional">{t.aboutBtn}</span>
           </button>
+          <button
+            type="button"
+            data-share-btn
+            className={`nav-pill nav-secondary ${shareOpen ? 'is-active' : ''}`}
+            onClick={(e) => { toggleShare(e); setMoreOpen(false); }}
+            aria-label={lang === 'hi' ? 'शेयर करें' : 'Share Ryvom Atlas'}
+            aria-expanded={shareOpen}
+            aria-haspopup="menu"
+          >
+            <Share2 size={17} />
+            <span className="nav-optional">{lang === 'hi' ? 'शेयर करें' : 'Share'}</span>
+          </button>
           <div className="more-wrap">
             <button
               ref={moreBtnRef}
@@ -926,6 +1025,10 @@ export function App() {
                   data-theme={theme}
                   style={{ top: morePos.top, right: morePos.right }}
                 >
+                <button type="button" role="menuitem" data-share-btn className="more-mobile-only" onClick={(e) => { setMoreOpen(false); toggleShare(e); }}>
+                  <Share2 size={16} /> {lang === 'hi' ? 'शेयर करें' : 'Share'}
+                  <small>{lang === 'hi' ? 'कहीं भी भेजें — WhatsApp, Telegram…' : 'Send anywhere — WhatsApp, Telegram…'}</small>
+                </button>
                 <button type="button" role="menuitem" className="more-mobile-only" onClick={() => { setLang((l) => (l === 'en' ? 'hi' : 'en')); setMoreOpen(false); }}>
                   <Languages size={16} /> {lang === 'en' ? 'हिंदी में देखें' : 'View in English'}
                   <small>Language / भाषा</small>
@@ -971,6 +1074,49 @@ export function App() {
               )}
           </div>
         </nav>
+
+        {shareOpen && sharePayload &&
+          createPortal(
+            <div
+              ref={shareMenuRef}
+              className="more-menu panel-glass"
+              role="menu"
+              aria-label={lang === 'hi' ? 'शेयर करें' : 'Share'}
+              data-theme={theme}
+              style={{ top: sharePos.top, right: sharePos.right }}
+            >
+              <button type="button" role="menuitem" onClick={() => void copyShareLink()}>
+                <Link2 size={16} /> {lang === 'hi' ? 'लिंक कॉपी करें' : 'Copy link'}
+                <small>{sharePayload.url.replace('https://', '')}</small>
+              </button>
+              <a role="menuitem" target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}
+                href={`https://wa.me/?text=${encodeURIComponent(`${sharePayload.text} ${sharePayload.url}`)}`}>
+                <MessageCircle size={16} /> WhatsApp
+              </a>
+              <a role="menuitem" target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}
+                href={`https://t.me/share/url?url=${encodeURIComponent(sharePayload.url)}&text=${encodeURIComponent(sharePayload.text)}`}>
+                <Send size={16} /> Telegram
+              </a>
+              <a role="menuitem" target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(sharePayload.text)}&url=${encodeURIComponent(sharePayload.url)}`}>
+                <AtSign size={16} /> X
+              </a>
+              <a role="menuitem" target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(sharePayload.url)}`}>
+                <Briefcase size={16} /> LinkedIn
+              </a>
+              <a role="menuitem" onClick={() => setShareOpen(false)}
+                href={`mailto:?subject=${encodeURIComponent(sharePayload.title)}&body=${encodeURIComponent(`${sharePayload.text} ${sharePayload.url}`)}`}>
+                <Mail size={16} /> {lang === 'hi' ? 'ईमेल' : 'Email'}
+              </a>
+              {typeof navigator !== 'undefined' && 'share' in navigator && (
+                <button type="button" role="menuitem" onClick={() => void nativeShare()}>
+                  <Share2 size={16} /> {lang === 'hi' ? 'और ऐप्स…' : 'More apps…'}
+                </button>
+              )}
+            </div>,
+            document.body
+          )}
 
         <button
           type="button"
