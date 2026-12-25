@@ -12,3 +12,6 @@ playwright-report/
 *.pem
 *.key
 credentials*.json
+
+# Generated at build time from og-image.png.b64 (binary cannot be snapshot-pushed)
+public/og-image.png
