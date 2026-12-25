@@ -599,7 +599,7 @@ export function App() {
     showToast(UI_STRINGS[lang].copied);
   }, [buildShareUrl, lang, showToast]);
 
-  // Site share menu: copy link always first, then platform share URLs,
+  // Muscle share menu (DetailPanel header only): copy link always first, then platform share URLs,
   // plus the native share sheet as "More apps…" when available. A selected
   // structure/joint shares its deep link; otherwise the plain site URL so
   // link previews stay clean.
@@ -990,18 +990,6 @@ export function App() {
             <Info size={17} />
             <span className="nav-optional">{t.aboutBtn}</span>
           </button>
-          <button
-            type="button"
-            data-share-btn
-            className={`nav-pill nav-secondary ${shareOpen ? 'is-active' : ''}`}
-            onClick={(e) => { toggleShare(e); setMoreOpen(false); }}
-            aria-label={lang === 'hi' ? 'शेयर करें' : 'Share Ryvom Atlas'}
-            aria-expanded={shareOpen}
-            aria-haspopup="menu"
-          >
-            <Share2 size={17} />
-            <span className="nav-optional">{lang === 'hi' ? 'शेयर करें' : 'Share'}</span>
-          </button>
           <div className="more-wrap">
             <button
               ref={moreBtnRef}
@@ -1025,10 +1013,6 @@ export function App() {
                   data-theme={theme}
                   style={{ top: morePos.top, right: morePos.right }}
                 >
-                <button type="button" role="menuitem" data-share-btn className="more-mobile-only" onClick={(e) => { setMoreOpen(false); toggleShare(e); }}>
-                  <Share2 size={16} /> {lang === 'hi' ? 'शेयर करें' : 'Share'}
-                  <small>{lang === 'hi' ? 'कहीं भी भेजें — WhatsApp, Telegram…' : 'Send anywhere — WhatsApp, Telegram…'}</small>
-                </button>
                 <button type="button" role="menuitem" className="more-mobile-only" onClick={() => { setLang((l) => (l === 'en' ? 'hi' : 'en')); setMoreOpen(false); }}>
                   <Languages size={16} /> {lang === 'en' ? 'हिंदी में देखें' : 'View in English'}
                   <small>Language / भाषा</small>
@@ -1087,7 +1071,7 @@ export function App() {
             >
               <button type="button" role="menuitem" onClick={() => void copyShareLink()}>
                 <Link2 size={16} /> {lang === 'hi' ? 'लिंक कॉपी करें' : 'Copy link'}
-                <small>{sharePayload.url.replace('https://', '')}</small>
+                <small className="share-url">{sharePayload.url.replace('https://', '')}</small>
               </button>
               <a role="menuitem" target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}
                 href={`https://wa.me/?text=${encodeURIComponent(`${sharePayload.text} ${sharePayload.url}`)}`}>
@@ -1262,6 +1246,7 @@ export function App() {
         onClose={() => {
           setSelection(null);
           setIsolate(false);
+          setShareOpen(false);
         }}
         onSelectStructureById={handleSelectStructureId}
         onSelectJointById={handleSelectJointId}
@@ -1280,6 +1265,8 @@ export function App() {
         bookmarked={isBookmarked}
         onToggleBookmark={handleToggleBookmark}
         onReportError={handleReportError}
+        onShare={toggleShare}
+        shareOpen={shareOpen}
       />
 
       <div className="camera-bar panel-glass" role="toolbar" aria-label={lang === 'hi' ? 'कैमरा नियंत्रण' : 'Camera controls'}>

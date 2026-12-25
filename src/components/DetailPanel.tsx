@@ -1,5 +1,5 @@
 import { safeHttpsUrl } from '../utils/appState';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Focus,
   Link2,
+  Share2,
   Sparkles,
   X
 } from 'lucide-react';
@@ -64,6 +65,8 @@ interface Props {
   bookmarked: boolean;
   onToggleBookmark: () => void;
   onReportError: () => void;
+  onShare: (e: ReactMouseEvent<HTMLButtonElement>) => void;
+  shareOpen: boolean;
 }
 
 export function DetailPanel({
@@ -89,7 +92,9 @@ export function DetailPanel({
   onCopyShareLink,
   bookmarked,
   onToggleBookmark,
-  onReportError
+  onReportError,
+  onShare,
+  shareOpen
 }: Props) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -220,6 +225,18 @@ export function DetailPanel({
             aria-label={lang === 'hi' ? 'इस सामग्री में गलती रिपोर्ट करें' : 'Report an error in this content'}
           >
             <Bug size={17} />
+          </button>
+          <button
+            type="button"
+            data-share-btn
+            className={`icon-btn ${shareOpen ? 'is-active' : ''}`}
+            onClick={onShare}
+            title={lang === 'hi' ? 'शेयर करें' : 'Share'}
+            aria-label={lang === 'hi' ? 'शेयर करें' : 'Share'}
+            aria-expanded={shareOpen}
+            aria-haspopup="menu"
+          >
+            <Share2 size={17} />
           </button>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={lang === 'hi' ? 'पैनल बंद करें' : 'Close panel'}>
             <X size={18} />
