@@ -43,6 +43,8 @@ export interface ViewerStateInput {
   theme: 'light' | 'dark';
   quality: 'auto' | 'high' | 'balanced';
   xray: number;
+  /** Hero landing: warm backdrop, model offset right (desktop) / down (phone). */
+  heroMode?: boolean;
 }
 
 interface MeshMeta {
@@ -73,6 +75,7 @@ export class AtlasViewer {
   private meshRegistry = new Map<string, THREE.Mesh[]>();
   private jointPinsGroup = new THREE.Group();
   private jointPinMeshes: THREE.Mesh[] = [];
+  private heroMode = false;
   private stageMat: THREE.MeshStandardMaterial | null = null;
   private ringMat: THREE.MeshBasicMaterial | null = null;
   private xrayMat = new THREE.MeshStandardMaterial({
@@ -520,6 +523,15 @@ export class AtlasViewer {
 
   public applyState(state: ViewerStateInput): void {
     this.currentState = state;
+    const heroChanged = Boolean(state.heroMode) !== this.heroMode;
+    this.heroMode = Boolean(state.heroMode);
+    if (heroChanged) {
+      // Reframe for hero or back to the full atlas view. Instant: the
+      // hero overlay fade covers the change, and a tween from the
+      // constructor framing would leave the body misplaced on slow GPUs.
+      this.setCameraPreset(state.view, true);
+      this.applyHeroViewOffset();
+    }
 
     // Trigger on-demand loading for any newly enabled layer
     const neededLayers = new Set<LayerId>();
@@ -648,11 +660,13 @@ export class AtlasViewer {
     if (state.view !== this.lastView || state.resetCounter !== this.lastReset) {
       this.camera.clearViewOffset();
       this.setCameraPreset(state.view, state.resetCounter !== this.lastReset);
+      this.applyHeroViewOffset();
       this.lastView = state.view;
       this.lastReset = state.resetCounter;
     }
 
     if (
+      !this.heroMode &&
       (state.focusCounter !== this.lastFocus || state.isolate !== this.lastIsolate) &&
       state.selectedNodes.length > 0
     ) {
@@ -660,7 +674,7 @@ export class AtlasViewer {
       this.lastFocus = state.focusCounter;
       this.lastIsolate = state.isolate;
     } else if (!state.inspectorOpen) {
-      this.camera.clearViewOffset();
+      this.applyHeroViewOffset();
       this.lastIsolate = state.isolate;
     }
 
@@ -690,8 +704,25 @@ export class AtlasViewer {
     return Math.max(distForHeight, distForWidth) * 1.03;
   }
 
+  /** Shift the rendered body right (desktop hero copy) or down (phone). */
+  private applyHeroViewOffset(): void {
+    if (!this.heroMode) {
+      this.camera.clearViewOffset();
+      return;
+    }
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    if (w < 768) {
+      this.camera.setViewOffset(w, h, 0, -Math.round(h * 0.13), w, h);
+    } else {
+      this.camera.setViewOffset(w, h, -Math.round(w * 0.21), Math.round(h * 0.05), w, h);
+    }
+  }
+
   public setCameraPreset(view: CameraView, instant = false): void {
-    const distance = this.fitFullBodyDistance();
+    const w = Math.max(1, this.container.clientWidth);
+    const distance =
+      this.fitFullBodyDistance() * (this.heroMode ? (w < 768 ? 1.55 : 1.08) : 1);
     const dir =
       view === 'front'
         ? new THREE.Vector3(0, 0.02, 1)
@@ -701,7 +732,7 @@ export class AtlasViewer {
             ? new THREE.Vector3(1, 0.02, 0)
             : new THREE.Vector3(0.36, 0.05, 0.93).normalize();
 
-    const target = new THREE.Vector3(0, 0.86, 0);
+    const target = new THREE.Vector3(0, this.heroMode ? 0.94 : 0.86, 0);
     const pos = target.clone().addScaledVector(dir, distance);
 
     if (instant) {
@@ -795,6 +826,7 @@ export class AtlasViewer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.applyHeroViewOffset();
     this.dirty = true;
   }
 
@@ -834,6 +866,19 @@ export class AtlasViewer {
 
   public applyTheme(theme: 'light' | 'dark'): void {
     const dark = theme === 'dark';
+    if (this.heroMode) {
+      // Approved hero look: warm charcoal backdrop + amber ring, any theme.
+      this.renderer.setClearColor('#171008');
+      if (this.stageMat) this.stageMat.color.set(0x2a1a0c);
+      if (this.ringMat) this.ringMat.color.set(0xf59e0b);
+      // Region preview highlight matches the mockup's amber chest.
+      this.highlightMat.color.set(0xf59e0b);
+      this.highlightMat.emissive.set(0xb45309);
+      this.dirty = true;
+      return;
+    }
+    this.highlightMat.color.set(0x0ea5e9);
+    this.highlightMat.emissive.set(0x0369a1);
     this.renderer.setClearColor(dark ? '#0b1220' : '#dfe6ee');
     if (this.stageMat) this.stageMat.color.set(dark ? 0x1e293b : 0xe2e8f0);
     if (this.ringMat) this.ringMat.color.set(dark ? 0x38bdf8 : 0x64748b);

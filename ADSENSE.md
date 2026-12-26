@@ -102,3 +102,28 @@ Read the exact reason in AdSense, fix only that (common: not enough
 content/traffic yet, navigation, or site unreachable), wait, and reapply.
 More real usage and a few anatomy guide pages usually help more than any
 code change.
+
+## Reserved ad placements (hero redesign, 2026-12-26)
+
+Ads must never cover the 3D muscles, canvas controls, or detail panel.
+Three reserved containers exist in `src/components/AdSlot.tsx`, all
+labelled "Advertisement" / "विज्ञापन", all collapsed while empty:
+
+1. `hero-strip` — in normal flow below the hero region selector
+   (728x90 reserved on >=1280px desktop, 320x50 on phone). The model
+   area shrinks; nothing is overlaid.
+2. `rail` — 160x600 right gutter, atlas mode only, >=1400px screens,
+   hidden while the detail panel or Daily Quiz popup is open.
+3. `detail` — footer of the phone detail sheet, below the scrollable
+   content.
+
+Preview the footprints with `?adpreview=1` (owner-only; shows dashed
+reserved boxes). No manual slot IDs exist yet — do not invent any.
+After approval: create one responsive display unit per placement in
+AdSense, paste its `<ins>` markup into `.ad-slot-fill` in AdSlot.tsx,
+and remove the collapsed behaviour so the reserved min-height prevents
+layout shift.
+
+Auto ads warning: anchor/vignette/overlay formats are controlled in
+the AdSense console, not in code. Keep those OFF so Google cannot
+place an ad over the body or the quiz; in-page formats only.

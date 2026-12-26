@@ -40,6 +40,8 @@ import {
   ZoomOut
 } from 'lucide-react';
 import { SceneCanvas } from './components/SceneCanvas';
+import { HeroLanding, HERO_REGIONS, type HeroRegion, type HeroRegionId } from './components/HeroLanding';
+import { AdSlot } from './components/AdSlot';
 import { LayersDrawer } from './components/LayersDrawer';
 import { DetailPanel } from './components/DetailPanel';
 import type { QuizInitialScreen, QuizTapArm, QuizTapResult } from './components/QuizModal';
@@ -197,6 +199,22 @@ export function App() {
   }, []);
   const [showPins, setShowPins] = useState(() => sanitizeBoolean(readStored<unknown>('showPins', true), true));
   const [hintDismissed, setHintDismissed] = useState(() => sanitizeBoolean(readStored<unknown>('welcome-v2-dismissed', false), false));
+  // Hero landing: first visit only, never over a deep link. Returning
+  // users can reopen it from the More menu ("Home").
+  const adPreview = useMemo(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('adpreview') === '1',
+    []
+  );
+  const [heroOpen, setHeroOpen] = useState(
+    () =>
+      !initialConfig.structureId &&
+      !initialConfig.jointId &&
+      !initialConfig.evidenceId &&
+      !initialConfig.comparePair &&
+      !sanitizeBoolean(readStored<unknown>('hero-v1-dismissed', false), false)
+  );
+  const [heroLeaving, setHeroLeaving] = useState(false);
+  const [heroRegion, setHeroRegion] = useState<HeroRegionId>('chest');
   const [bookmarks, setBookmarks] = useState<SavedItemRef[]>(() => sanitizeSavedItems(readStored<unknown>('bookmarks', [])));
   const [recents, setRecents] = useState<SavedItemRef[]>(() => sanitizeSavedItems(readStored<unknown>('recents', []), 8));
   const [tourIndex, setTourIndex] = useState<number | null>(null);
@@ -535,11 +553,65 @@ export function App() {
     [allStructures, selectStructureRecord]
   );
 
+  const heroRegionCounts = useMemo(() => {
+    const counts: Partial<Record<HeroRegionId, number>> = {};
+    for (const region of HERO_REGIONS) {
+      counts[region.id] = muscles.filter((m) => region.dataRegions.includes(m.region)).length;
+    }
+    return counts;
+  }, [muscles]);
+
+  const closeHero = useCallback(() => {
+    writeStored('hero-v1-dismissed', true);
+    setHintDismissed(true);
+    writeStored('welcome-v2-dismissed', true);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setHeroOpen(false);
+      return;
+    }
+    setHeroLeaving(true);
+    window.setTimeout(() => {
+      setHeroOpen(false);
+      setHeroLeaving(false);
+    }, 340);
+  }, []);
+
+  const enterFromHero = useCallback(
+    (selectRegion = false) => {
+      const region = HERO_REGIONS.find((r) => r.id === heroRegion);
+      closeHero();
+      if (selectRegion && region) {
+        window.setTimeout(() => handleSelectStructureId(region.muscleId), 360);
+      }
+    },
+    [closeHero, handleSelectStructureId, heroRegion]
+  );
+
+  const handleHeroRegion = useCallback((region: HeroRegion) => {
+    setHeroRegion(region.id);
+    setView(region.view);
+  }, []);
+
+  // Selecting anything (canvas tap, search, deep link) or starting the
+  // quiz/tour retires the hero so it never covers the atlas.
+  useEffect(() => {
+    if (heroOpen && (selection || quizOpen || tourIndex !== null)) {
+      writeStored('hero-v1-dismissed', true);
+      setHeroOpen(false);
+      setHeroLeaving(false);
+    }
+  }, [heroOpen, selection, quizOpen, tourIndex]);
+
   const selectedNodes = useMemo(() => {
     if (!manifest) return [];
     if (quizOpen && quizHighlightId) {
       const qs = allStructures.find((item) => item.id === quizHighlightId);
       if (qs) return findMatchingNodeNames(qs.meshPatterns, manifest, [qs.layer]);
+    }
+    if (heroOpen) {
+      const region = HERO_REGIONS.find((r) => r.id === heroRegion);
+      const preview = region ? allStructures.find((item) => item.id === region.muscleId) : undefined;
+      if (preview) return findMatchingNodeNames(preview.meshPatterns, manifest, [preview.layer]);
     }
     if (!selection) return [];
     if (selection.kind === 'raw-mesh') return [selection.node.nodeName];
@@ -547,7 +619,7 @@ export function App() {
       return findMatchingNodeNames(selection.joint.meshPatterns, manifest, ['joints-ligaments', 'bones']);
     }
     return findMatchingNodeNames(selection.structure.meshPatterns, manifest, [selection.structure.layer]);
-  }, [allStructures, manifest, quizHighlightId, quizOpen, selection]);
+  }, [allStructures, heroOpen, heroRegion, manifest, quizHighlightId, quizOpen, selection]);
 
   const { highlightedOriginAttachments, highlightedInsertionAttachments } = useMemo(() => {
     if (!showAttachments || !manifest || selection?.kind !== 'structure') {
@@ -869,7 +941,7 @@ export function App() {
     quizPopupReady &&
     quizPopupDismissedDate !== quizTodayKey &&
     quizDailyState !== 'done' &&
-    !selection && !quizOpen && tourIndex === null &&
+    !heroOpen && !selection && !quizOpen && tourIndex === null &&
     !layersOpen && !searchOpen && !moreOpen && !creditsOpen && !evidenceOpen &&
     !compareOpen && !paletteOpen && !finderOpen && !shortcutsOpen &&
     reportContext === null;
@@ -883,7 +955,7 @@ export function App() {
   }, [quizPopupVisible, dismissQuizPopup]);
 
   return (
-    <div className="app-shell" data-theme={theme} data-mode={mode}>
+    <div className="app-shell" data-theme={theme} data-mode={mode} data-hero={heroOpen || undefined}>
       <a className="skip-link" href="#atlas-search">{lang === 'hi' ? 'खोज पर जाएं' : 'Skip to search'}</a>
       <div className="sr-only" role="status" aria-live="polite">
         {selection?.kind === 'structure'
@@ -911,10 +983,11 @@ export function App() {
             resetCounter,
             focusCounter,
             inspectorOpen: Boolean(selection),
-            showPins,
+            showPins: showPins && !heroOpen,
             theme,
             quality,
-            xray
+            xray,
+            heroMode: heroOpen
           }}
           onSelectMesh={handleSelectMesh}
           onSelectJoint={handleSelectJointId}
@@ -1013,6 +1086,10 @@ export function App() {
                   data-theme={theme}
                   style={{ top: morePos.top, right: morePos.right }}
                 >
+                <button type="button" role="menuitem" onClick={() => { setSelection(null); setHeroOpen(true); setMoreOpen(false); }}>
+                  <Info size={16} /> {lang === 'hi' ? 'होम' : 'Home'}
+                  <small>{lang === 'hi' ? 'परिचय स्क्रीन फिर देखें' : 'See the intro screen again'}</small>
+                </button>
                 <button type="button" role="menuitem" className="more-mobile-only" onClick={() => { setLang((l) => (l === 'en' ? 'hi' : 'en')); setMoreOpen(false); }}>
                   <Languages size={16} /> {lang === 'en' ? 'हिंदी में देखें' : 'View in English'}
                   <small>Language / भाषा</small>
@@ -1267,7 +1344,30 @@ export function App() {
         onReportError={handleReportError}
         onShare={toggleShare}
         shareOpen={shareOpen}
+        adPreview={adPreview}
       />
+
+      {heroOpen && (
+        <HeroLanding
+          lang={lang}
+          leaving={heroLeaving}
+          activeRegion={heroRegion}
+          regionCounts={heroRegionCounts}
+          adPreview={adPreview}
+          onRegion={handleHeroRegion}
+          onEnter={enterFromHero}
+          onWatch={() => {
+            closeHero();
+            window.setTimeout(startTour, 380);
+          }}
+          onHotspot={(muscleId) => {
+            closeHero();
+            window.setTimeout(() => handleSelectStructureId(muscleId), 360);
+          }}
+          onSkip={closeHero}
+        />
+      )}
+      {!heroOpen && !selection && !quizPopupVisible && <AdSlot placement="rail" lang={lang} preview={adPreview} />}
 
       <div className="camera-bar panel-glass" role="toolbar" aria-label={lang === 'hi' ? 'कैमरा नियंत्रण' : 'Camera controls'}>
         {(['three-quarter', 'front', 'side', 'back'] as CameraView[]).map((v) => (
@@ -1395,7 +1495,7 @@ export function App() {
         </div>
       )}
 
-      {!hintDismissed && !quizPopupVisible && !selection && !quizOpen && tourIndex === null &&
+      {!hintDismissed && !heroOpen && !quizPopupVisible && !selection && !quizOpen && tourIndex === null &&
         !layersOpen && !searchOpen && !moreOpen && !creditsOpen && !evidenceOpen &&
         !compareOpen && !paletteOpen && !finderOpen && !shortcutsOpen &&
         reportContext === null && (

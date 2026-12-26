@@ -32,6 +32,7 @@ import {
 } from '../i18n/localize';
 import { UI_STRINGS, type LangCode } from '../i18n/strings';
 import { ExerciseVideoLink } from './ExerciseVideoLink';
+import { AdSlot } from './AdSlot';
 import { formatMeshDisplayName } from '../utils/structureLookup';
 import type {
   EvidenceCardRecord,
@@ -67,6 +68,7 @@ interface Props {
   onReportError: () => void;
   onShare: (e: ReactMouseEvent<HTMLButtonElement>) => void;
   shareOpen: boolean;
+  adPreview?: boolean;
 }
 
 export function DetailPanel({
@@ -94,7 +96,8 @@ export function DetailPanel({
   onToggleBookmark,
   onReportError,
   onShare,
-  shareOpen
+  shareOpen,
+  adPreview = false
 }: Props) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -736,6 +739,7 @@ export function DetailPanel({
           </div>
         </div>
       )}
+      <AdSlot placement="detail" lang={lang} preview={adPreview} />
     </section>
   );
 }

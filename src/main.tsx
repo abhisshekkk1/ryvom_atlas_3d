@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/app.css';
 import './styles/ui-animation.css';
+import './styles/hero.css';
 
 const isProdBuild =
   (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD ?? true;
