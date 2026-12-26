@@ -32,12 +32,12 @@ const LAYER_ITEMS: Array<{
   { key: 'muscles-superficial', label: 'Muscles (Superficial)', dot: '#b93836', glb: 'muscles-superficial' },
   { key: 'muscles-deep', label: 'Muscles (Deep)', dot: '#7f2428', glb: 'muscles-deep' },
   { key: 'bones', label: 'Bones & Cartilage', dot: '#d8ceb4', glb: 'bones' },
-  { key: 'joints-capsules', label: 'Joints & Capsules', dot: '#669eb3', glb: 'joints-ligaments' },
+  { key: 'joints-capsules', label: 'Joints & Capsules', dot: '#b08968', glb: 'joints-ligaments' },
   { key: 'ligaments', label: 'Ligaments', dot: '#cfc4aa', glb: 'joints-ligaments' },
   { key: 'tendons', label: 'Tendons & Retinacula', dot: '#ded7c8', glb: 'tendons-fascia' },
-  { key: 'fascia', label: 'Fascia & Bursae', dot: '#94a3b8', glb: 'tendons-fascia' },
-  { key: 'attachments', label: 'Origin / Insertion', dot: '#0284c7', glb: 'attachments' },
-  { key: 'jointPins', label: 'Joint Hotspot Pins', dot: '#38bdf8' }
+  { key: 'fascia', label: 'Fascia & Bursae', dot: '#a78b72', glb: 'tendons-fascia' },
+  { key: 'attachments', label: 'Origin / Insertion', dot: '#b45309', glb: 'attachments' },
+  { key: 'jointPins', label: 'Joint Hotspot Pins', dot: '#f59e0b' }
 ];
 
 export function LayersDrawer({

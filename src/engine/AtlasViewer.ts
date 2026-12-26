@@ -140,7 +140,7 @@ export class AtlasViewer {
     });
     this.autoPixelRatio = isMobile ? 1.25 : 1.5;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.autoPixelRatio));
-    this.renderer.setClearColor('#dfe6ee');
+    this.renderer.setClearColor('#f2e7d3');
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.94;
@@ -176,32 +176,32 @@ export class AtlasViewer {
       this.dirty = true;
     });
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x64748b, 1.05);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x8f6f5c, 1.05);
     this.scene.add(hemi);
 
     const key = new THREE.DirectionalLight(0xfffaf0, 2.1);
     key.position.set(-1.8, 3.4, 2.8);
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xdbeafe, 1.4);
+    const rim = new THREE.DirectionalLight(0xffe4b8, 1.4);
     rim.position.set(2.1, 2.0, -2.5);
     this.scene.add(rim);
 
     // Subtle studio pedestal
-    this.stageMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.72, metalness: 0.08 });
+    this.stageMat = new THREE.MeshStandardMaterial({ color: 0xe8d9bd, roughness: 0.72, metalness: 0.08 });
     const stage = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.49, 0.02, 72), this.stageMat);
     stage.position.y = -0.01;
     this.scene.add(stage);
 
-    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x8f6f5c, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.426, 72), this.ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.002;
     this.scene.add(ring);
 
     this.highlightMat = new THREE.MeshStandardMaterial({
-      color: 0x0ea5e9,
-      emissive: 0x0369a1,
+      color: 0xf59e0b,
+      emissive: 0xb45309,
       emissiveIntensity: 0.52,
       roughness: 0.38,
       metalness: 0.08,
@@ -209,7 +209,7 @@ export class AtlasViewer {
     });
 
     this.ghostBoneMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
+      color: 0xa78b72,
       roughness: 0.72,
       metalness: 0.04,
       transparent: true,
@@ -279,7 +279,7 @@ export class AtlasViewer {
     for (const joint of this.joints) {
       const pinGeo = new THREE.SphereGeometry(0.022, 18, 14);
       const pinMat = new THREE.MeshBasicMaterial({
-        color: 0x0284c7,
+        color: 0xb45309,
         transparent: true,
         opacity: 0.88,
         depthTest: false
@@ -292,7 +292,7 @@ export class AtlasViewer {
       const halo = new THREE.Mesh(
         new THREE.RingGeometry(0.026, 0.036, 24),
         new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
+          color: 0xf59e0b,
           transparent: true,
           opacity: 0.65,
           side: THREE.DoubleSide,
@@ -877,11 +877,11 @@ export class AtlasViewer {
       this.dirty = true;
       return;
     }
-    this.highlightMat.color.set(0x0ea5e9);
-    this.highlightMat.emissive.set(0x0369a1);
-    this.renderer.setClearColor(dark ? '#0b1220' : '#dfe6ee');
-    if (this.stageMat) this.stageMat.color.set(dark ? 0x1e293b : 0xe2e8f0);
-    if (this.ringMat) this.ringMat.color.set(dark ? 0x38bdf8 : 0x64748b);
+    this.highlightMat.color.set(0xf59e0b);
+    this.highlightMat.emissive.set(0xb45309);
+    this.renderer.setClearColor(dark ? '#171008' : '#f2e7d3');
+    if (this.stageMat) this.stageMat.color.set(dark ? 0x2a1a0c : 0xe8d9bd);
+    if (this.ringMat) this.ringMat.color.set(dark ? 0xf59e0b : 0xb45309);
     this.dirty = true;
   }
 

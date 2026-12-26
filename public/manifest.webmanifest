@@ -4,8 +4,8 @@
   "description": "Interactive 3D anatomy and evidence-based training explorer for beginners, trainers, and medical students.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#111317",
-  "theme_color": "#111317",
+  "background_color": "#171008",
+  "theme_color": "#171008",
   "icons": [
     {
       "src": "/logo-mark.svg",

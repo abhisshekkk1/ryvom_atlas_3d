@@ -312,6 +312,7 @@
   transition: opacity 220ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hero-card.is-active .hero-card-arrow { opacity: 1; transform: translateY(-50%) scale(1); }
+.hero-card.is-active { padding-right: 62px; }
 
 /* ===== Reserved ad placements (never over the canvas/model) ===== */
 .ad-slot { position: relative; pointer-events: none; }
@@ -385,16 +386,21 @@
   .hero-actions { margin-top: 18px; }
   .hero-cta, .hero-watch { min-height: 50px; font-size: 15px; }
   .hero-stats {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
     margin-top: 16px;
-    padding-bottom: 4px;
-    scrollbar-width: none;
+    padding-right: 6px;
   }
-  .hero-stats::-webkit-scrollbar { display: none; }
-  .hero-stats li { flex: none; }
-  .hero-disclaimer { margin-top: 8px; }
-  .hero-hotspot-pec { right: auto; left: 12px; top: 52%; }
+  .hero-stats li { flex: none; padding: 7px 12px; font-size: 12.5px; }
+  .hero-disclaimer {
+    margin-top: 10px;
+    align-self: flex-start;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(13, 9, 6, 0.62);
+    color: rgba(247, 234, 217, 0.88);
+    backdrop-filter: blur(6px);
+  }
+  .hero-hotspot-pec { right: auto; left: 12px; top: 61%; }
   .hero-hotspot-biceps { display: none; }
   .hero-selector {
     margin-top: auto;
@@ -412,7 +418,8 @@
     scroll-snap-align: start;
     transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms ease;
   }
-  .hero-card.is-active { width: 212px; }
+  .hero-card.is-active { width: 236px; }
+  .hero-card-sub { font-size: 12px; }
   .ad-slot-hero-strip.is-preview {
     display: block;
     flex: none;

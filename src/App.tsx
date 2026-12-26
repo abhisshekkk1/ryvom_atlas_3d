@@ -214,6 +214,7 @@ export function App() {
       !sanitizeBoolean(readStored<unknown>('hero-v1-dismissed', false), false)
   );
   const [heroLeaving, setHeroLeaving] = useState(false);
+  const heroCloseTimer = useRef<number | null>(null);
   const [heroRegion, setHeroRegion] = useState<HeroRegionId>('chest');
   const [bookmarks, setBookmarks] = useState<SavedItemRef[]>(() => sanitizeSavedItems(readStored<unknown>('bookmarks', [])));
   const [recents, setRecents] = useState<SavedItemRef[]>(() => sanitizeSavedItems(readStored<unknown>('recents', []), 8));
@@ -570,7 +571,9 @@ export function App() {
       return;
     }
     setHeroLeaving(true);
-    window.setTimeout(() => {
+    if (heroCloseTimer.current) window.clearTimeout(heroCloseTimer.current);
+    heroCloseTimer.current = window.setTimeout(() => {
+      heroCloseTimer.current = null;
       setHeroOpen(false);
       setHeroLeaving(false);
     }, 340);
@@ -1086,7 +1089,7 @@ export function App() {
                   data-theme={theme}
                   style={{ top: morePos.top, right: morePos.right }}
                 >
-                <button type="button" role="menuitem" onClick={() => { setSelection(null); setHeroOpen(true); setMoreOpen(false); }}>
+                <button type="button" role="menuitem" onClick={() => { if (heroCloseTimer.current) { window.clearTimeout(heroCloseTimer.current); heroCloseTimer.current = null; } setTourIndex(null); setQuizOpen(false); setSelection(null); setHeroLeaving(false); setHeroOpen(true); setMoreOpen(false); }}>
                   <Info size={16} /> {lang === 'hi' ? 'होम' : 'Home'}
                   <small>{lang === 'hi' ? 'परिचय स्क्रीन फिर देखें' : 'See the intro screen again'}</small>
                 </button>
